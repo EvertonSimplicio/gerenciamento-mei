@@ -14,7 +14,12 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
   const availableYears = useMemo(() => {
     const years = new Set<number>();
     years.add(new Date().getFullYear());
-    transactions.forEach(t => years.add(new Date(t.date).getFullYear()));
+    transactions.forEach(t => {
+      const year = new Date(t.date).getFullYear();
+      if (!Number.isNaN(year)) {
+        years.add(year);
+      }
+    });
     return Array.from(years).sort((a, b) => a - b);
   }, [transactions]);
 
@@ -23,11 +28,10 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
   const reportData = useMemo(() => {
     const monthTransactions = transactions.filter(t => {
       if (!t.date) return false;
-      const [y, m, d] = t.date.split('-');
-      return parseInt(m, 10) - 1 === selectedMonth && parseInt(y, 10) === selectedYear;
-    });
-
-    const incomeByType = (categoryNames: string[], invoice: boolean) => {
+      const [y, m] = t.date.split('-');
+      const year = parseInt(y, 10);
+      const month = parseInt(m, 10) - 1;
+      return !Number.isNaN(year) && !Number.isNaN(month) && month === selectedMonth && year === selectedYear;
       return monthTransactions
         .filter(t => 
           t.type === TransactionType.INCOME && 
@@ -149,7 +153,12 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
           </select>
           <select 
             value={selectedYear} 
-            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+            onChange={(e) => {
+              const year = parseInt(e.target.value, 10);
+              if (!Number.isNaN(year)) {
+                setSelectedYear(year);
+              }
+            }}
             className="bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2 text-sm font-black text-black outline-none focus:border-blue-500"
           >
             {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
