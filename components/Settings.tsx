@@ -10,13 +10,17 @@ interface SettingsProps {
   setCategories: React.Dispatch<React.SetStateAction<{ INCOME: string[], EXPENSE: string[] }>>;
   transactions: Transaction[];
   accounts: Account[];
-  onImportTransactions: (txs: Omit<Transaction, 'id' | 'userId'>[]) => Promise<void>;
+  onImportTransactions: (txs: Omit<Transaction, 'id' | 'userId'>[], progress?: (processed: number, total: number) => void) => Promise<void>;
 }
 
 const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCategories, transactions, accounts, onImportTransactions }) => {
   const [formData, setFormData] = useState<User>({ ...user });
   const [showToast, setShowToast] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [importLoading, setImportLoading] = useState(false);
+  const [importTotal, setImportTotal] = useState(0);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importStatus, setImportStatus] = useState('');
   const [newCategoryName, setNewCategoryName] = useState('');
   const [categoryType, setCategoryType] = useState<TransactionType>(TransactionType.INCOME);
 
@@ -163,7 +167,24 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
       }
 
       if (parsedTxs.length > 0) {
-        await onImportTransactions(parsedTxs);
+        setImportLoading(true);
+        setImportTotal(parsedTxs.length);
+        setImportProgress(0);
+        setImportStatus('Preparando importação...');
+
+        try {
+          await onImportTransactions(parsedTxs, (processed, total) => {
+            setImportProgress(processed);
+            setImportStatus(`Importando ${processed} de ${total} lançamentos...`);
+          });
+        } catch (error: any) {
+          console.error('Erro ao importar CSV:', error);
+          alert('Houve um erro ao importar o arquivo. Verifique o formato e tente novamente.');
+        } finally {
+          setImportLoading(false);
+          setImportStatus('Importação concluída.');
+          setTimeout(() => setImportStatus(''), 3000);
+        }
       } else {
         alert("Nenhum lançamento válido encontrado para importar. Verifique o formato do CSV.");
       }
@@ -354,9 +375,10 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
             
             <button 
               onClick={() => fileInputRef.current?.click()}
-              className="py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-emerald-700 transition-all shadow-xl flex items-center justify-center gap-2"
+              disabled={importLoading}
+              className="py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-emerald-700 transition-all shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <i className="fas fa-file-import"></i> Importar CSV
+              <i className={`fas ${importLoading ? 'fa-spinner fa-spin' : 'fa-file-import'}`}></i> {importLoading ? 'Importando...' : 'Importar CSV'}
             </button>
             <input 
               type="file" 
@@ -366,6 +388,21 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
               className="hidden" 
             />
           </div>
+
+          {importLoading && (
+            <div className="mt-4 space-y-3">
+              <div className="flex items-center justify-between text-xs font-black uppercase text-slate-700">
+                <span>{importStatus}</span>
+                <span>{importTotal ? `${Math.round((importProgress / importTotal) * 100)}%` : '0%'}</span>
+              </div>
+              <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-600 transition-all duration-300"
+                  style={{ width: `${importTotal ? (importProgress / importTotal) * 100 : 0}%` }}
+                ></div>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

@@ -259,7 +259,10 @@ const App: React.FC = () => {
     }
   };
 
-  const importTransactions = async (newTxs: Omit<Transaction, 'id' | 'userId'>[]) => {
+  const importTransactions = async (
+    newTxs: Omit<Transaction, 'id' | 'userId'>[],
+    progressCallback?: (processed: number, total: number) => void
+  ) => {
     if (!user) return;
     
     try {
@@ -267,7 +270,9 @@ const App: React.FC = () => {
       let newCount = 0;
       let skippedCount = 0;
 
-      for (const tx of newTxs) {
+      for (let index = 0; index < newTxs.length; index++) {
+        const tx = newTxs[index];
+
         // ID determinístico baseado no conteúdo: evita duplicatas ao reimportar o mesmo CSV
         const deterministicId = `${user.id}_${tx.date}_${tx.accountId}_${tx.type}_${tx.amount}_${tx.description}`
           .toLowerCase()
@@ -276,20 +281,23 @@ const App: React.FC = () => {
         const alreadyExists = transactions.some(t => t.id === deterministicId);
         if (alreadyExists) {
           skippedCount++;
-          continue;
+        } else {
+          const txToSave = { ...tx, id: deterministicId, userId: user.id };
+          await firebaseService.saveTransaction(txToSave);
+          newCount++;
+
+          const accIndex = currentAccounts.findIndex(a => a.id === tx.accountId);
+          if (accIndex !== -1) {
+            const acc = currentAccounts[accIndex];
+            const adjust = tx.type === TransactionType.INCOME ? tx.amount : -tx.amount;
+            const updatedAcc = { ...acc, balance: acc.balance + adjust };
+            currentAccounts[accIndex] = updatedAcc;
+            await firebaseService.saveAccount(updatedAcc);
+          }
         }
 
-        const txToSave = { ...tx, id: deterministicId, userId: user.id };
-        await firebaseService.saveTransaction(txToSave);
-        newCount++;
-
-        const accIndex = currentAccounts.findIndex(a => a.id === tx.accountId);
-        if (accIndex !== -1) {
-          const acc = currentAccounts[accIndex];
-          const adjust = tx.type === TransactionType.INCOME ? tx.amount : -tx.amount;
-          const updatedAcc = { ...acc, balance: acc.balance + adjust };
-          currentAccounts[accIndex] = updatedAcc;
-          await firebaseService.saveAccount(updatedAcc);
+        if (progressCallback) {
+          progressCallback(index + 1, newTxs.length);
         }
       }
 
