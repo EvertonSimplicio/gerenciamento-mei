@@ -11,9 +11,10 @@ interface SettingsProps {
   transactions: Transaction[];
   accounts: Account[];
   onImportTransactions: (txs: Omit<Transaction, 'id' | 'userId'>[], progress?: (processed: number, total: number) => void) => Promise<void>;
+  onResetData: () => Promise<void>;
 }
 
-const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCategories, transactions, accounts, onImportTransactions }) => {
+const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCategories, transactions, accounts, onImportTransactions, onResetData }) => {
   const [formData, setFormData] = useState<User>({ ...user });
   const [showToast, setShowToast] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -21,6 +22,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
   const [importTotal, setImportTotal] = useState(0);
   const [importProgress, setImportProgress] = useState(0);
   const [importStatus, setImportStatus] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [categoryType, setCategoryType] = useState<TransactionType>(TransactionType.INCOME);
 
@@ -365,7 +367,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
         </div>
         <div className="p-8 space-y-6">
           <p className="text-black font-bold">Faça backup dos seus lançamentos ou importe um histórico antigo. (Use o mesmo formato gerado pelo exportar para fazer a importação).</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <button 
               onClick={handleExport}
               className="py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-blue-700 transition-all shadow-xl flex items-center justify-center gap-2"
@@ -375,10 +377,27 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
             
             <button 
               onClick={() => fileInputRef.current?.click()}
-              disabled={importLoading}
+              disabled={importLoading || resetLoading}
               className="py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-emerald-700 transition-all shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <i className={`fas ${importLoading ? 'fa-spinner fa-spin' : 'fa-file-import'}`}></i> {importLoading ? 'Importando...' : 'Importar CSV'}
+            </button>
+            
+            <button 
+              onClick={async () => {
+                const confirmed = window.confirm('Tem certeza que deseja zerar todos os lançamentos e contas do seu usuário? Esta ação não pode ser desfeita.');
+                if (!confirmed) return;
+                setResetLoading(true);
+                try {
+                  await onResetData();
+                } finally {
+                  setResetLoading(false);
+                }
+              }}
+              disabled={importLoading || resetLoading}
+              className="py-4 bg-rose-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-rose-700 transition-all shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <i className={`fas ${resetLoading ? 'fa-spinner fa-spin' : 'fa-trash-alt'}`}></i> {resetLoading ? 'Zerando...' : 'Zerar dados'}
             </button>
             <input 
               type="file" 

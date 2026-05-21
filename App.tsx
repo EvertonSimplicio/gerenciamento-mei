@@ -312,6 +312,24 @@ const App: React.FC = () => {
     }
   };
 
+  const resetUserData = async () => {
+    if (!user) return;
+
+    const confirmed = window.confirm('Tem certeza que deseja zerar seus dados? Esta ação apagará todas as contas e lançamentos do seu usuário.');
+    if (!confirmed) return;
+
+    try {
+      await firebaseService.deleteTransactionsByUser(user.id);
+      await firebaseService.deleteAccountsByUser(user.id);
+      setTransactions([]);
+      setAccounts([]);
+      alert('Dados zerados com sucesso.');
+    } catch (error: any) {
+      console.error('Erro ao zerar dados do usuário:', error);
+      alert('Não foi possível zerar seus dados. Tente novamente mais tarde.');
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center">
@@ -385,6 +403,7 @@ const App: React.FC = () => {
             transactions={transactions}
             accounts={accounts}
             onImportTransactions={importTransactions}
+            onResetData={resetUserData}
           />
         )}
       </main>

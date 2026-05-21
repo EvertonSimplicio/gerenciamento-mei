@@ -5,7 +5,8 @@ import {
   getDocs, 
   setDoc, 
   updateDoc, 
-  deleteDoc, 
+  deleteDoc,
+  writeBatch,
   query, 
   where,
   onSnapshot
@@ -63,6 +64,56 @@ export const firebaseService = {
       await deleteDoc(doc(db, 'accounts', accountId));
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `accounts/${accountId}`);
+    }
+  },
+
+  async deleteAccountsByUser(userId: string): Promise<void> {
+    try {
+      const q = query(collection(db, 'accounts'), where('userId', '==', userId));
+      const snapshot = await getDocs(q);
+      let batch = writeBatch(db);
+      let count = 0;
+
+      for (const docItem of snapshot.docs) {
+        batch.delete(doc(db, 'accounts', docItem.id));
+        count += 1;
+        if (count >= 450) {
+          await batch.commit();
+          batch = writeBatch(db);
+          count = 0;
+        }
+      }
+
+      if (count > 0) {
+        await batch.commit();
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `accounts?userId=${userId}`);
+    }
+  },
+
+  async deleteTransactionsByUser(userId: string): Promise<void> {
+    try {
+      const q = query(collection(db, 'transactions'), where('userId', '==', userId));
+      const snapshot = await getDocs(q);
+      let batch = writeBatch(db);
+      let count = 0;
+
+      for (const docItem of snapshot.docs) {
+        batch.delete(doc(db, 'transactions', docItem.id));
+        count += 1;
+        if (count >= 450) {
+          await batch.commit();
+          batch = writeBatch(db);
+          count = 0;
+        }
+      }
+
+      if (count > 0) {
+        await batch.commit();
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `transactions?userId=${userId}`);
     }
   },
 
