@@ -15,13 +15,20 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
+  const normalizeDate = (date: string) => {
+    const parsed = new Date(date);
+    if (Number.isNaN(parsed.getTime())) return '';
+    return parsed.toISOString().split('T')[0];
+  };
+
   const filtered = transactions.filter(t => {
     const matchesFilter = filter === 'ALL' || t.type === filter;
-    const matchesSearch = t.description.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          t.category.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    // Normalize date to YYYY-MM-DD for simple comparison
-    const txDate = new Date(t.date).toISOString().split('T')[0];
+    const description = t.description || '';
+    const category = t.category || '';
+    const searchLower = searchTerm.toLowerCase();
+    const matchesSearch = description.toLowerCase().includes(searchLower) || category.toLowerCase().includes(searchLower);
+
+    const txDate = normalizeDate(t.date);
     const matchesDateRange = (!startDate || txDate >= startDate) && (!endDate || txDate <= endDate);
 
     return matchesFilter && matchesSearch && matchesDateRange;
@@ -127,7 +134,7 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
               filtered.map((tx) => (
                 <tr key={tx.id} className="hover:bg-slate-50 transition-colors group">
                   <td className="px-4 py-4 whitespace-nowrap text-xs text-black font-black">
-                    {new Date(tx.date).toLocaleDateString('pt-BR')}
+                    {normalizeDate(tx.date) ? new Date(tx.date).toLocaleDateString('pt-BR') : 'Data inválida'}
                   </td>
                   <td className="px-4 py-4 text-xs font-black text-black leading-tight">
                     <div className="max-w-[150px] md:max-w-none break-words">
@@ -186,7 +193,7 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
               <div key={tx.id} className="p-4 active:bg-slate-50 transition-colors">
                 <div className="flex justify-between items-start mb-2">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-black text-slate-400 uppercase">{new Date(tx.date).toLocaleDateString('pt-BR')}</span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase">{normalizeDate(tx.date) ? new Date(tx.date).toLocaleDateString('pt-BR') : 'Data inválida'}</span>
                     <div className="flex items-center gap-2 mt-0.5">
                       <span className="text-sm font-black text-black">{tx.description}</span>
                       {tx.hasInvoice && (
