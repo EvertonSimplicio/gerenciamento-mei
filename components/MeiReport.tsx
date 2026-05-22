@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Transaction, TransactionType } from '../types';
 
 interface MeiReportProps {
@@ -8,8 +8,41 @@ interface MeiReportProps {
 }
 
 const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
-  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const defaultPeriod = useMemo(() => {
+    if (transactions.length === 0) {
+      const now = new Date();
+      return { month: now.getMonth(), year: now.getFullYear() };
+    }
+
+    const validDates = transactions
+      .map(t => new Date(t.date))
+      .filter(d => !Number.isNaN(d.getTime()));
+
+    if (validDates.length === 0) {
+      const now = new Date();
+      return { month: now.getMonth(), year: now.getFullYear() };
+    }
+
+    const latest = validDates.sort((a, b) => b.getTime() - a.getTime())[0];
+    return { month: latest.getMonth(), year: latest.getFullYear() };
+  }, [transactions]);
+
+  const [selectedMonth, setSelectedMonth] = useState(defaultPeriod.month);
+  const [selectedYear, setSelectedYear] = useState(defaultPeriod.year);
+
+  useEffect(() => {
+    if (transactions.length === 0) return;
+
+    const currentPeriodHasData = transactions.some(t => {
+      const date = new Date(t.date);
+      return !Number.isNaN(date.getTime()) && date.getMonth() === selectedMonth && date.getFullYear() === selectedYear;
+    });
+
+    if (!currentPeriodHasData) {
+      setSelectedMonth(defaultPeriod.month);
+      setSelectedYear(defaultPeriod.year);
+    }
+  }, [transactions, selectedMonth, selectedYear, defaultPeriod]);
 
   const availableYears = useMemo(() => {
     const years = new Set<number>();
@@ -90,9 +123,12 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
       prestacaoServicosNoNF,
       prestacaoServicosNF,
       prestacaoServicosTotal: prestacaoServicosNoNF + prestacaoServicosNF,
-      total: revendaMercadoriasNoNF + revendaMercadoriasNF + industrializacaoNoNF + industrializacaoNF + prestacaoServicosNoNF + prestacaoServicosNF
+      total: revendaMercadoriasNoNF + revendaMercadoriasNF + industrializacaoNoNF + industrializacaoNF + prestacaoServicosNoNF + prestacaoServicosNF,
+      monthTransactionsCount: monthTransactions.length
     };
   }, [transactions, selectedMonth, selectedYear]);
+
+  const reportHasNoData = reportData.monthTransactionsCount === 0;
 
   const handlePrint = () => {
     window.print();
@@ -202,6 +238,12 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
             </div>
           </div>
         </div>
+
+        {reportHasNoData && (
+          <div className="mb-6 p-6 bg-yellow-50 border border-yellow-300 rounded-2xl text-yellow-900 font-black text-sm">
+            Nenhum lançamento de receita foi encontrado para o período selecionado. Verifique o mês e o ano acima.
+          </div>
+        )}
 
         <table className="w-full border-collapse border-2 border-black mb-4">
           <thead>
