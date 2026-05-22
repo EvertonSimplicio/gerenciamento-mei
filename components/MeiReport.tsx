@@ -32,13 +32,16 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
       const year = parseInt(y, 10);
       const month = parseInt(m, 10) - 1;
       return !Number.isNaN(year) && !Number.isNaN(month) && month === selectedMonth && year === selectedYear;
+    });
+
+    const incomeByType = (categoryNames: string[], invoice: boolean) => {
       return monthTransactions
         .filter(t => 
           t.type === TransactionType.INCOME && 
           categoryNames.includes(t.category) && 
-          (invoice ? t.hasInvoice === true : (t.hasInvoice === false || t.hasInvoice === undefined))
+          (invoice ? t.hasInvoice === true : t.hasInvoice !== true)
         )
-        .reduce((sum, t) => sum + t.amount, 0);
+        .reduce((sum, tx) => sum + tx.amount, 0);
     };
 
     // Classify all income categories
