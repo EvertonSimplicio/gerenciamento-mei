@@ -1,7 +1,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Transaction, Account, TransactionType } from '../types';
+import { Transaction, Account, TransactionType, User } from '../types';
 
 interface DashboardProps {
   transactions: Transaction[];
