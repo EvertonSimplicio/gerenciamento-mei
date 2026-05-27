@@ -61,54 +61,51 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
   const reportData = useMemo(() => {
     const monthTransactions = transactions.filter(t => {
       if (!t.date) return false;
-      const [y, m] = t.date.split('-');
+      
+      let dateStr = t.date;
+      if (dateStr.includes('/') && !dateStr.includes('-')) {
+        const parts = dateStr.split('/');
+        if (parts.length === 3) {
+          dateStr = `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+      }
+
+      const [y, m] = dateStr.split('-');
       const year = parseInt(y, 10);
       const month = parseInt(m, 10) - 1;
       return !Number.isNaN(year) && !Number.isNaN(month) && month === selectedMonth && year === selectedYear;
     });
 
-    const incomeByType = (categoryNames: string[], invoice: boolean) => {
-      return monthTransactions
-        .filter(t => 
-          t.type === TransactionType.INCOME && 
-          categoryNames.includes(t.category) && 
-          (invoice ? t.hasInvoice === true : t.hasInvoice !== true)
-        )
-        .reduce((sum, tx) => sum + tx.amount, 0);
-    };
+    let revendaMercadoriasNoNF = 0;
+    let revendaMercadoriasNF = 0;
+    let prestacaoServicosNoNF = 0;
+    let prestacaoServicosNF = 0;
 
-    // Classify all income categories
-    const goodsCategories = categories.INCOME.filter(cat => 
-      ['venda', 'produto', 'mercadoria', 'comércio', 'revenda', 'peça', 'item'].some(key => 
-        cat.toLowerCase().includes(key)
-      )
-    );
-    
-    const servicesCategories = categories.INCOME.filter(cat => 
-      ['serviço', 'consultoria', 'aula', 'treinamento', 'suporte', 'manutenção', 'mão de obra', 'projeto'].some(key => 
-        cat.toLowerCase().includes(key)
-      )
-    );
+    monthTransactions.forEach(t => {
+      if (t.type !== TransactionType.INCOME) return;
 
-    // Any income category that didn't match the above but isn't "Outros" can be assigned to a default or skipped
-    // For MEI, almost everything is either commerce or service. 
-    // If it's not clear, we put it in one by default or check if it matches the initial defaults.
-    
-    // Ensure default ones are included if not caught by keyword
-    if (!goodsCategories.includes('Venda de Produtos')) goodsCategories.push('Venda de Produtos');
-    if (!servicesCategories.includes('Prestação de Serviços')) servicesCategories.push('Prestação de Serviços');
+      const catLower = (t.category || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      
+      // Palavras-chave para identificar Comércio/Revenda
+      const isGoods = ['venda', 'produto', 'mercadoria', 'comercio', 'revenda', 'peca', 'item'].some(key => 
+        catLower.includes(key)
+      );
 
-    // Fallback: any category not classified as goods goes to services, ensuring no income is lost
-    const unclassifiedCategories = categories.INCOME.filter(cat => 
-      !goodsCategories.includes(cat) && !servicesCategories.includes(cat)
-    );
-    servicesCategories.push(...unclassifiedCategories);
-
-    const revendaMercadoriasNoNF = incomeByType(goodsCategories, false);
-    const revendaMercadoriasNF = incomeByType(goodsCategories, true);
-
-    const prestacaoServicosNoNF = incomeByType(servicesCategories, false);
-    const prestacaoServicosNF = incomeByType(servicesCategories, true);
+      if (isGoods) {
+        if (t.hasInvoice) {
+          revendaMercadoriasNF += t.amount;
+        } else {
+          revendaMercadoriasNoNF += t.amount;
+        }
+      } else {
+        // Padrão: Prestação de Serviços (garante que nada seja perdido)
+        if (t.hasInvoice) {
+          prestacaoServicosNF += t.amount;
+        } else {
+          prestacaoServicosNoNF += t.amount;
+        }
+      }
+    });
 
     const industrializacaoNoNF = 0;
     const industrializacaoNF = 0;
