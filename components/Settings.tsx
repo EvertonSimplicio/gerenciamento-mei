@@ -262,37 +262,6 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
     };
     reader.readAsArrayBuffer(file);
   };
-
-      if (parsedTxs.length > 0) {
-        setImportLoading(true);
-        setImportTotal(parsedTxs.length);
-        setImportProgress(0);
-        setImportStatus('Preparando importação...');
-
-        try {
-          await onImportTransactions(parsedTxs, (processed, total) => {
-            setImportProgress(processed);
-            setImportStatus(`Importando ${processed} de ${total} lançamentos...`);
-          });
-        } catch (error: any) {
-          console.error('Erro ao importar CSV:', error);
-          alert('Houve um erro ao importar o arquivo. Verifique o formato e tente novamente.');
-        } finally {
-          setImportLoading(false);
-          setImportStatus('Importação concluída.');
-          setTimeout(() => setImportStatus(''), 3000);
-        }
-      } else {
-        alert("Nenhum lançamento válido encontrado para importar. Verifique o formato do CSV.");
-      }
-      
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    };
-    reader.readAsText(file);
-  };
-
   return (
     <div className="max-w-4xl mx-auto space-y-10 pb-12">
       <header>
