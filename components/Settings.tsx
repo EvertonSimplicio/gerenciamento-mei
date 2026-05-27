@@ -74,99 +74,194 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = () => {
+    const XLSX = (window as any).XLSX;
+    if (!XLSX) {
+      alert("Biblioteca Excel não foi carregada. Verifique sua conexão com a internet.");
+      return;
+    }
+
     const headers = ['Data', 'Descrição', 'Valor', 'Tipo', 'Categoria', 'Conta', 'Nota Fiscal'];
     
     const rows = transactions.map(tx => {
       const accName = accounts.find(a => a.id === tx.accountId)?.name || 'Desconhecida';
       const hasNf = tx.hasInvoice ? 'Sim' : 'Não';
+      const typeTranslated = tx.type === TransactionType.INCOME ? 'Entrada' : 'Saída';
       return [
         tx.date,
-        `"${tx.description.replace(/"/g, '""')}"`,
-        tx.amount.toString(),
-        tx.type,
-        `"${tx.category}"`,
-        `"${accName}"`,
+        tx.description,
+        tx.amount,
+        typeTranslated,
+        tx.category,
+        accName,
         hasNf
-      ].join(',');
+      ];
     });
 
-    const csvContent = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `lancamentos_mei_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+
+    // Ajustar a largura das colunas com base no conteúdo
+    const maxLens = headers.map((h, i) => {
+      let max = h.length;
+      rows.forEach(r => {
+        const valStr = String(r[i] || '');
+        if (valStr.length > max) max = valStr.length;
+      });
+      return { wch: max + 3 };
+    });
+    ws['!cols'] = maxLens;
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Lançamentos');
+
+    XLSX.writeFile(wb, `lancamentos_mei_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const XLSX = (window as any).XLSX;
+    if (!XLSX) {
+      alert("Biblioteca Excel não foi carregada. Verifique sua conexão com a internet.");
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = async (event) => {
-      const text = event.target?.result as string;
-      if (!text) return;
+      try {
+        const data = new Uint8Array(event.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        if (!worksheet) {
+          alert("Nenhuma planilha encontrada no arquivo.");
+          return;
+        }
 
-      const lines = text.split('\n').filter(l => l.trim().length > 0);
-      if (lines.length <= 1) {
-        alert("O arquivo está vazio ou não possui lançamentos.");
-        return;
+        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 }) as any[][];
+        if (rows.length <= 1) {
+          alert("O arquivo está vazio ou não possui lançamentos.");
+          return;
+        }
+
+        const parsedTxs: Omit<Transaction, 'id' | 'userId'>[] = [];
+        const defaultAccount = accounts[0];
+
+        if (!defaultAccount) {
+          alert("Você precisa ter pelo menos uma conta cadastrada para importar lançamentos.");
+          return;
+        }
+
+        for (let i = 1; i < rows.length; i++) {
+          const row = rows[i];
+          if (!row || row.length < 3) continue;
+
+          const dateRaw = row[0];
+          const descriptionRaw = row[1];
+          const amountRaw = row[2];
+          const typeRaw = row[3];
+          const categoryRaw = row[4];
+          const accountNameRaw = row[5];
+          const hasNfRaw = row[6];
+
+          if (!dateRaw || !descriptionRaw || amountRaw === undefined) continue;
+
+          // Normalizar data
+          let date = '';
+          if (dateRaw instanceof Date) {
+            const d = dateRaw;
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            date = `${year}-${month}-${day}`;
+          } else if (typeof dateRaw === 'number') {
+            const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+            const dateObj = new Date(excelEpoch.getTime() + dateRaw * 24 * 60 * 60 * 1000);
+            date = dateObj.toISOString().split('T')[0];
+          } else {
+            date = String(dateRaw).trim();
+            if (date.includes('/')) {
+              const parts = date.split('/');
+              if (parts.length === 3) {
+                const day = parts[0].padStart(2, '0');
+                const month = parts[1].padStart(2, '0');
+                const year = parts[2];
+                date = `${year}-${month}-${day}`;
+              }
+            }
+          }
+
+          const description = String(descriptionRaw).trim();
+
+          // Normalizar valor
+          let amount: number;
+          if (typeof amountRaw === 'number') {
+            amount = amountRaw;
+          } else {
+            let amountStr = String(amountRaw).replace(/[^\d.,-]/g, '').replace(',', '.');
+            amount = parseFloat(amountStr);
+          }
+
+          if (isNaN(amount)) continue;
+
+          const typeStr = String(typeRaw || '').toUpperCase();
+          const category = String(categoryRaw || 'Outros').trim();
+          const accountName = String(accountNameRaw || '').trim();
+          const hasNfStr = String(hasNfRaw || '').toLowerCase();
+
+          let accId = defaultAccount.id;
+          if (accountName) {
+            const foundAcc = accounts.find(a => a.name.toLowerCase() === accountName.toLowerCase());
+            if (foundAcc) accId = foundAcc.id;
+          }
+
+          const typeNormalized = typeStr.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+          const isIncome = typeNormalized === 'INCOME' || typeNormalized === 'ENTRADA';
+
+          parsedTxs.push({
+            date,
+            description,
+            amount,
+            type: isIncome ? TransactionType.INCOME : TransactionType.EXPENSE,
+            category: category || 'Outros',
+            accountId: accId,
+            hasInvoice: hasNfStr === 'sim' || hasNfStr === 'true' || hasNfStr === 's' || hasNfStr === 'yes'
+          });
+        }
+
+        if (parsedTxs.length > 0) {
+          setImportLoading(true);
+          setImportTotal(parsedTxs.length);
+          setImportProgress(0);
+          setImportStatus('Preparando importação...');
+
+          try {
+            await onImportTransactions(parsedTxs, (processed, total) => {
+              setImportProgress(processed);
+              setImportStatus(`Importando ${processed} de ${total} lançamentos...`);
+            });
+          } catch (error: any) {
+            console.error('Erro ao importar Excel:', error);
+            alert('Houve um erro ao importar o arquivo. Verifique o formato e tente novamente.');
+          } finally {
+            setImportLoading(false);
+            setImportStatus('Importação concluída.');
+            setTimeout(() => setImportStatus(''), 3000);
+          }
+        } else {
+          alert("Nenhum lançamento válido encontrado para importar. Verifique o formato do arquivo Excel.");
+        }
+      } catch (err: any) {
+        console.error('Erro ao ler arquivo Excel:', err);
+        alert('Erro ao processar o arquivo Excel. Certifique-se de que é um arquivo .xlsx ou .xls válido.');
       }
 
-      const parsedTxs: Omit<Transaction, 'id' | 'userId'>[] = [];
-      const defaultAccount = accounts[0];
-
-      if (!defaultAccount) {
-        alert("Você precisa ter pelo menos uma conta cadastrada para importar lançamentos.");
-        return;
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
       }
-
-      for (let i = 1; i < lines.length; i++) {
-        // Melhorar o split do CSV para lidar com aspas, espaços e diferentes delimitadores (, ou ;)
-        const line = lines[i].trim();
-        if (!line) continue;
-
-        const delimiter = line.includes(';') ? ';' : ',';
-        
-        // Regex robusta para split de CSV respeitando aspas
-        const regex = new RegExp(`${delimiter}(?=(?:(?:[^"]*"){2})*[^"]*$)`);
-        const cols = line.split(regex);
-        
-        if (!cols || cols.length < 6) continue;
-        
-        const cleanCols = cols.map(c => c.trim().replace(/^"|"$/g, '').replace(/""/g, '"'));
-        
-        const date = cleanCols[0];
-        const description = cleanCols[1];
-        
-        // Tratar formato de número brasileiro (trocar vírgula por ponto se necessário)
-        let amountStr = cleanCols[2].replace(/[^\d.,-]/g, '').replace(',', '.');
-        const amount = parseFloat(amountStr);
-        
-        const typeRaw = cleanCols[3]?.toUpperCase();
-        const category = cleanCols[4];
-        const accountName = cleanCols[5];
-        const hasNfRaw = cleanCols[6]?.toLowerCase();
-        
-        if (isNaN(amount)) continue;
-
-        let accId = defaultAccount.id;
-        const foundAcc = accounts.find(a => a.name.toLowerCase() === accountName.toLowerCase());
-        if (foundAcc) accId = foundAcc.id;
-
-        parsedTxs.push({
-          date,
-          description,
-          amount,
-          type: typeRaw === 'INCOME' || typeRaw === 'ENTRADA' ? TransactionType.INCOME : TransactionType.EXPENSE,
-          category: category || 'Outros',
-          accountId: accId,
-          hasInvoice: hasNfRaw === 'sim' || hasNfRaw === 'true' || hasNfRaw === 's'
-        });
-      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
 
       if (parsedTxs.length > 0) {
         setImportLoading(true);
@@ -366,13 +461,13 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
           <h2 className="font-black uppercase text-sm tracking-widest">Gerenciamento de Dados</h2>
         </div>
         <div className="p-8 space-y-6">
-          <p className="text-black font-bold">Faça backup dos seus lançamentos ou importe um histórico antigo. (Use o mesmo formato gerado pelo exportar para fazer a importação).</p>
+          <p className="text-black font-bold">Faça backup dos seus lançamentos ou importe um histórico antigo no formato Excel (.xlsx ou .xls).</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <button 
               onClick={handleExport}
               className="py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-blue-700 transition-all shadow-xl flex items-center justify-center gap-2"
             >
-              <i className="fas fa-file-export"></i> Exportar CSV
+              <i className="fas fa-file-excel"></i> Exportar Excel
             </button>
             
             <button 
@@ -380,7 +475,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
               disabled={importLoading || resetLoading}
               className="py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-emerald-700 transition-all shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <i className={`fas ${importLoading ? 'fa-spinner fa-spin' : 'fa-file-import'}`}></i> {importLoading ? 'Importando...' : 'Importar CSV'}
+              <i className={`fas ${importLoading ? 'fa-spinner fa-spin' : 'fa-file-excel'}`}></i> {importLoading ? 'Importando...' : 'Importar Excel'}
             </button>
             
             <button 
@@ -401,7 +496,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
             </button>
             <input 
               type="file" 
-              accept=".csv" 
+              accept=".xlsx, .xls" 
               ref={fileInputRef} 
               onChange={handleImport} 
               className="hidden" 
