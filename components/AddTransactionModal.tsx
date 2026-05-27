@@ -85,6 +85,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
               <input 
                 autoFocus
                 type="number" 
+                inputMode="decimal"
                 step="0.01"
                 required
                 className="w-full pl-14 pr-4 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-3xl font-black text-black"
