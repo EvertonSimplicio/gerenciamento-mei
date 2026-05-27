@@ -10,9 +10,8 @@ import Navbar from './components/Navbar';
 import AddTransactionModal from './components/AddTransactionModal';
 import MeiReport from './components/MeiReport';
 import Settings from './components/Settings';
-import { auth } from './lib/firebase';
-import { firebaseService } from './lib/firebaseService';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { supabase } from './lib/supabase';
+import { supabaseService } from './lib/supabaseService';
 
 const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
@@ -29,67 +28,73 @@ const App: React.FC = () => {
 
   // Monitor Auth State
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
-      console.log("Auth state change:", fbUser?.uid);
-      if (fbUser) {
-        setLoading(true);
-        try {
-          let profile = await firebaseService.getUser(fbUser.uid);
-          
-          if (!profile) {
-            console.log("No profile found, creating one for:", fbUser.uid);
-            // New user - create profile
-            profile = {
-              id: fbUser.uid,
-              name: fbUser.displayName || 'Empreendedor',
-              email: fbUser.email || '',
-              meiName: 'Minha MEI Digital',
-              cnpj: '00.000.000/0001-00'
-            };
-            await firebaseService.saveUser(profile);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        loadProfile(session.user.id);
+      } else {
+        setLoading(false);
+      }
+    });
 
-            // Create initial accounts with unique IDs
-            for (const acc of INITIAL_ACCOUNTS) {
-              const uniqueAccId = `${fbUser.uid}_${acc.id}`;
-              await firebaseService.saveAccount({ ...acc, id: uniqueAccId, userId: fbUser.uid });
-              
-              const txsForAcc = INITIAL_TRANSACTIONS.filter(tx => tx.accountId === acc.id);
-              for (const tx of txsForAcc) {
-                const uniqueTxId = Math.random().toString(36).substr(2, 9);
-                await firebaseService.saveTransaction({ ...tx, id: uniqueTxId, accountId: uniqueAccId, userId: fbUser.uid });
-              }
-            }
-          }
-
-          setUser(profile);
-          if (profile.categories) {
-            setCategories(profile.categories);
-          }
-        } catch (err: any) {
-          console.error("Erro ao carregar perfil:", err);
-          let errorMessage = err.message;
-          try {
-            const parsed = JSON.parse(err.message);
-            if (parsed.error) errorMessage = parsed.error;
-          } catch (e) {
-            // Not JSON
-          }
-          
-          if (errorMessage.toLowerCase().includes("permission") || errorMessage.toLowerCase().includes("insufficient")) {
-             setErrorState("Erro de permissão no Firebase. Tente abrir o app em uma nova aba e fazer login de novo.");
-          } else {
-             setErrorState(`Erro: ${errorMessage}`);
-          }
-        } finally {
-          setLoading(false);
-        }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        loadProfile(session.user.id);
       } else {
         setUser(null);
         setLoading(false);
       }
     });
-    return () => unsubscribe();
+
+    return () => subscription.unsubscribe();
   }, []);
+
+  const loadProfile = async (userId: string) => {
+    setLoading(true);
+    try {
+      let profile = await supabaseService.getUser(userId);
+
+      if (!profile) {
+        console.log("No profile found, creating one for:", userId);
+        const { data: authUser } = await supabase.auth.getUser();
+        profile = {
+          id: userId,
+          name: authUser?.user?.user_metadata?.name || 'Empreendedor',
+          email: authUser?.user?.email || '',
+          meiName: 'Minha MEI Digital',
+          cnpj: '00.000.000/0001-00'
+        };
+        await supabaseService.saveUser(profile);
+
+        for (const acc of INITIAL_ACCOUNTS) {
+          const uniqueAccId = `${userId}_${acc.id}`;
+          await supabaseService.saveAccount({ ...acc, id: uniqueAccId, userId });
+
+          const txsForAcc = INITIAL_TRANSACTIONS.filter(tx => tx.accountId === acc.id);
+          for (const tx of txsForAcc) {
+            const uniqueTxId = Math.random().toString(36).substr(2, 9);
+            await supabaseService.saveTransaction({ ...tx, id: uniqueTxId, accountId: uniqueAccId, userId });
+          }
+        }
+      }
+
+      setUser(profile);
+      if (profile.categories) {
+        setCategories(profile.categories);
+      }
+    } catch (err: any) {
+      console.error("Erro ao carregar perfil:", err);
+      let errorMessage = err.message;
+      try {
+        const parsed = JSON.parse(err.message);
+        if (parsed.error) errorMessage = parsed.error;
+      } catch (e) {
+        // Not JSON
+      }
+      setErrorState(`Erro: ${errorMessage}`);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Monitor Data (Transactions & Accounts)
   useEffect(() => {
@@ -99,11 +104,11 @@ const App: React.FC = () => {
       return;
     }
 
-    const unsubTxs = firebaseService.subscribeToTransactions(user.id, (txs) => {
+    const unsubTxs = supabaseService.subscribeToTransactions(user.id, (txs) => {
       setTransactions(txs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
     });
 
-    const unsubAccs = firebaseService.subscribeToAccounts(user.id, (accs) => {
+    const unsubAccs = supabaseService.subscribeToAccounts(user.id, (accs) => {
       setAccounts(accs);
     });
 
@@ -113,13 +118,13 @@ const App: React.FC = () => {
     };
   }, [user]);
 
-  const handleLogin = (userData: User) => {
-    setUser(userData);
+  const handleLogin = () => {
+    // Login is handled by onAuthStateChange, this just satisfies the prop
   };
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
       setUser(null);
     } catch (err) {
       console.error("Erro ao sair:", err);
@@ -134,7 +139,7 @@ const App: React.FC = () => {
     };
     
     setUser(finalUser);
-    await firebaseService.saveUser(finalUser);
+    await supabaseService.saveUser(finalUser);
   };
 
   const handleSetCategories = async (newCategories: any) => {
@@ -148,7 +153,7 @@ const App: React.FC = () => {
           categories: resolved 
         };
         
-        firebaseService.saveUser(updatedUser).then(() => {
+        supabaseService.saveUser(updatedUser).then(() => {
           setUser(updatedUser);
         }).catch(err => {
           console.error("Erro ao salvar categorias:", err);
@@ -165,13 +170,13 @@ const App: React.FC = () => {
       const id = Math.random().toString(36).substr(2, 9);
       const tx = { ...newTx, id, userId: user.id } as Transaction;
       
-      await firebaseService.saveTransaction(tx);
+      await supabaseService.saveTransaction(tx);
       
       // Update account balance
       const acc = accounts.find(a => a.id === tx.accountId);
       if (acc) {
         const change = tx.type === TransactionType.INCOME ? tx.amount : -tx.amount;
-        await firebaseService.saveAccount({ ...acc, balance: acc.balance + change });
+        await supabaseService.saveAccount({ ...acc, balance: acc.balance + change });
       }
       
       setIsAddModalOpen(false);
@@ -189,7 +194,7 @@ const App: React.FC = () => {
 
       const finalTx = { ...oldTx, ...updatedTx } as Transaction;
 
-      await firebaseService.saveTransaction(finalTx);
+      await supabaseService.saveTransaction(finalTx);
 
       // Handle balance changes if account or amount changed
       if (oldTx.accountId === finalTx.accountId) {
@@ -198,19 +203,19 @@ const App: React.FC = () => {
           const oldChange = oldTx.type === TransactionType.INCOME ? oldTx.amount : -oldTx.amount;
           const newChange = finalTx.type === TransactionType.INCOME ? finalTx.amount : -finalTx.amount;
           const netChange = newChange - oldChange;
-          await firebaseService.saveAccount({ ...acc, balance: acc.balance + netChange });
+          await supabaseService.saveAccount({ ...acc, balance: acc.balance + netChange });
         }
       } else {
         // Different accounts
         const oldAcc = accounts.find(a => a.id === oldTx.accountId);
         if (oldAcc) {
           const revertChange = oldTx.type === TransactionType.INCOME ? -oldTx.amount : oldTx.amount;
-          await firebaseService.saveAccount({ ...oldAcc, balance: oldAcc.balance + revertChange });
+          await supabaseService.saveAccount({ ...oldAcc, balance: oldAcc.balance + revertChange });
         }
         const newAcc = accounts.find(a => a.id === finalTx.accountId);
         if (newAcc) {
           const applyChange = finalTx.type === TransactionType.INCOME ? finalTx.amount : -finalTx.amount;
-          await firebaseService.saveAccount({ ...newAcc, balance: newAcc.balance + applyChange });
+          await supabaseService.saveAccount({ ...newAcc, balance: newAcc.balance + applyChange });
         }
       }
 
@@ -226,18 +231,18 @@ const App: React.FC = () => {
     const tx = transactions.find(t => t.id === id);
     if (!tx) return;
 
-    await firebaseService.deleteTransaction(id);
+    await supabaseService.deleteTransaction(id);
     
     const acc = accounts.find(a => a.id === tx.accountId);
     if (acc) {
       const revert = tx.type === TransactionType.INCOME ? -tx.amount : tx.amount;
-      await firebaseService.saveAccount({ ...acc, balance: acc.balance + revert });
+      await supabaseService.saveAccount({ ...acc, balance: acc.balance + revert });
     }
   };
 
   const updateAccount = async (updatedAcc: Account) => {
     try {
-      await firebaseService.saveAccount(updatedAcc);
+      await supabaseService.saveAccount(updatedAcc);
     } catch (error: any) {
       console.error("Erro ao atualizar conta:", error);
       alert("Erro ao atualizar a conta: " + error.message);
@@ -252,7 +257,7 @@ const App: React.FC = () => {
         id: Date.now().toString(),
         userId: user.id
       };
-      await firebaseService.saveAccount(accToSave);
+      await supabaseService.saveAccount(accToSave);
     } catch (error: any) {
       console.error("Erro ao adicionar conta:", error);
       alert("Erro ao adicionar a conta: " + error.message);
@@ -283,7 +288,7 @@ const App: React.FC = () => {
           skippedCount++;
         } else {
           const txToSave = { ...tx, id: deterministicId, userId: user.id };
-          await firebaseService.saveTransaction(txToSave);
+          await supabaseService.saveTransaction(txToSave);
           newCount++;
 
           const accIndex = currentAccounts.findIndex(a => a.id === tx.accountId);
@@ -292,7 +297,7 @@ const App: React.FC = () => {
             const adjust = tx.type === TransactionType.INCOME ? tx.amount : -tx.amount;
             const updatedAcc = { ...acc, balance: acc.balance + adjust };
             currentAccounts[accIndex] = updatedAcc;
-            await firebaseService.saveAccount(updatedAcc);
+            await supabaseService.saveAccount(updatedAcc);
           }
         }
 
@@ -319,8 +324,8 @@ const App: React.FC = () => {
     if (!confirmed) return;
 
     try {
-      await firebaseService.deleteTransactionsByUser(user.id);
-      await firebaseService.deleteAccountsByUser(user.id);
+      await supabaseService.deleteTransactionsByUser(user.id);
+      await supabaseService.deleteAccountsByUser(user.id);
       setTransactions([]);
       setAccounts([]);
       alert('Dados zerados com sucesso.');

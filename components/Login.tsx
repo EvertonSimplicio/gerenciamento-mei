@@ -1,31 +1,54 @@
 
 import React, { useState } from 'react';
-import { User } from '../types';
-import { signInWithGoogle } from '../lib/firebase';
+import { supabase } from '../lib/supabase';
 
 interface LoginProps {
-  onLogin: (user: User) => void;
+  onLogin: () => void;
 }
 
 const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
 
-  const handleGoogleLogin = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setLoading(true);
     setError(null);
+
     try {
-      const fbUser = await signInWithGoogle();
-      if (!fbUser) throw new Error("Falha ao obter usuário do Firebase");
-      // App.tsx handles profile loading
+      if (isSignUp) {
+        const { error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { name },
+          },
+        });
+        if (signUpError) throw signUpError;
+        alert('Conta criada! Verifique seu email para confirmar o cadastro.');
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (signInError) throw signInError;
+        onLogin();
+      }
     } catch (err: any) {
       console.error(err);
-      if (err.code === 'auth/popup-blocked') {
-        setError('O pop-up de login foi bloqueado pelo seu navegador. Por favor, permita pop-ups ou abra o app em uma nova aba.');
-      } else if (err.code === 'auth/unauthorized-domain') {
-        setError('Este domínio não está autorizado no console do Firebase. Verifique as configurações de domínios autorizados.');
+      const msg = err.message || 'Ocorreu um erro.';
+      if (msg.includes('Invalid login')) {
+        setError('Email ou senha inválidos.');
+      } else if (msg.includes('already registered')) {
+        setError('Este email já está cadastrado.');
+      } else if (msg.includes('Password should')) {
+        setError('A senha deve ter pelo menos 6 caracteres.');
       } else {
-        setError(err.message || 'Ocorreu um erro ao entrar com o Google.');
+        setError(msg);
       }
     } finally {
       setLoading(false);
@@ -34,7 +57,6 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-900 p-4 relative overflow-hidden">
-      {/* Decorações de fundo para profundidade */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 rounded-full blur-[120px]"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-600/20 rounded-full blur-[120px]"></div>
 
@@ -50,32 +72,79 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
         <div className="bg-white rounded-[2.5rem] p-10 shadow-2xl border-b-8 border-blue-600">
           <h2 className="text-3xl font-black text-black mb-8 text-center uppercase tracking-tighter">
-            Entrar no Painel
+            {isSignUp ? 'Criar Conta' : 'Entrar no Painel'}
           </h2>
 
-          <div className="space-y-6">
-            <button 
-              onClick={handleGoogleLogin}
-              disabled={loading}
-              className="w-full py-5 bg-white border-2 border-slate-200 hover:bg-slate-50 text-black rounded-2xl font-black shadow-xl transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-widest text-sm flex items-center justify-center gap-3"
-            >
-              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-6 h-6" />
-              {loading ? 'CARREGANDO...' : 'ENTRAR COM GOOGLE'}
-            </button>
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {isSignUp && (
+              <div>
+                <label className="block text-xs font-black uppercase text-slate-500 mb-1 tracking-widest">Nome</label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none font-bold text-sm"
+                  placeholder="Seu nome"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-black uppercase text-slate-500 mb-1 tracking-widest">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none font-bold text-sm"
+                placeholder="seu@email.com"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-black uppercase text-slate-500 mb-1 tracking-widest">Senha</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+                className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none font-bold text-sm"
+                placeholder="Mínimo 6 caracteres"
+              />
+            </div>
 
             {error && (
               <p className="text-rose-600 text-[10px] font-black uppercase text-center bg-rose-50 p-3 rounded-xl border border-rose-100">
                 {error}
               </p>
             )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black shadow-xl transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-widest text-sm disabled:opacity-50"
+            >
+              {loading ? 'CARREGANDO...' : isSignUp ? 'CRIAR CONTA' : 'ENTRAR'}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <button
+              onClick={() => { setIsSignUp(!isSignUp); setError(null); }}
+              className="text-blue-600 text-xs font-black uppercase tracking-widest hover:underline"
+            >
+              {isSignUp ? 'Já tem conta? Entrar' : 'Não tem conta? Criar uma'}
+            </button>
           </div>
 
-          <div className="mt-10 flex justify-center">
+          <div className="mt-6 flex justify-center">
             <div className="h-1 w-12 bg-slate-200 rounded-full"></div>
           </div>
           
-          <p className="mt-6 text-center text-slate-400 text-[10px] font-black uppercase tracking-widest">
-            Acesso Seguro via Google
+          <p className="mt-4 text-center text-slate-400 text-[10px] font-black uppercase tracking-widest">
+            Acesso Seguro via Supabase
           </p>
         </div>
 
@@ -87,6 +156,5 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
     </div>
   );
 };
-
 
 export default Login;

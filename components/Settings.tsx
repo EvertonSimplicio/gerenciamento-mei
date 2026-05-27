@@ -73,15 +73,20 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     const XLSX = (window as any).XLSX;
+    const JSZip = (window as any).JSZip;
     if (!XLSX) {
       alert("Biblioteca Excel não foi carregada. Verifique sua conexão com a internet.");
       return;
     }
+    if (!JSZip) {
+      alert("Biblioteca JSZip não foi carregada. Verifique sua conexão com a internet.");
+      return;
+    }
 
     const headers = ['Data', 'Descrição', 'Valor', 'Tipo', 'Categoria', 'Conta', 'Nota Fiscal'];
-    
+
     const rows = transactions.map(tx => {
       const accName = accounts.find(a => a.id === tx.accountId)?.name || 'Desconhecida';
       const hasNf = tx.hasInvoice ? 'Sim' : 'Não';
@@ -99,7 +104,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
 
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
 
-    // Ajustar a largura das colunas com base no conteúdo
+    // Ajustar largura das colunas com base no conteúdo
     const maxLens = headers.map((h, i) => {
       let max = h.length;
       rows.forEach(r => {
@@ -113,7 +118,70 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Lançamentos');
 
-    XLSX.writeFile(wb, `lancamentos_mei_${new Date().toISOString().split('T')[0]}.xlsx`);
+    // Gerar o arquivo como buffer (array)
+    const xlsxBuffer: ArrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+
+    // Usar JSZip para injetar validação de dados (dropdowns) no XML do arquivo
+    const zip = await JSZip.loadAsync(xlsxBuffer);
+    const sheetXmlFile = zip.file('xl/worksheets/sheet1.xml');
+    if (!sheetXmlFile) {
+      // Fallback: salvar sem dropdowns
+      const blob = new Blob([xlsxBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `lancamentos_mei_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
+    let sheetXml: string = await sheetXmlFile.async('text');
+
+    // Construir listas de categorias para o dropdown
+    const allCategories = [...categories.INCOME, ...categories.EXPENSE];
+    // Limitar a 255 caracteres (limite do Excel para fórmulas de validação inline)
+    const categoryList = allCategories.join(',').substring(0, 255);
+    const typeList = 'Entrada,Saída';
+    const nfList = 'Sim,Não';
+    const dataRows = rows.length > 0 ? rows.length + 1 : 1000;
+    const sqrefEnd = Math.max(dataRows + 100, 1000);
+
+    // XML de validação de dados
+    const dataValidationsXml = `<dataValidations count="3">` +
+      `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="D2:D${sqrefEnd}">` +
+        `<formula1>"${typeList}"</formula1>` +
+      `</dataValidation>` +
+      `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="E2:E${sqrefEnd}">` +
+        `<formula1>"${categoryList}"</formula1>` +
+      `</dataValidation>` +
+      `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="G2:G${sqrefEnd}">` +
+        `<formula1>"${nfList}"</formula1>` +
+      `</dataValidation>` +
+    `</dataValidations>`;
+
+    // Injetar o XML de validação antes da tag </worksheet>
+    if (sheetXml.includes('<dataValidations')) {
+      // Substituir se já existir (não deve ocorrer com SheetJS free, mas por segurança)
+      sheetXml = sheetXml.replace(/<dataValidations[\s\S]*?<\/dataValidations>/, dataValidationsXml);
+    } else {
+      sheetXml = sheetXml.replace('</worksheet>', `${dataValidationsXml}</worksheet>`);
+    }
+
+    zip.file('xl/worksheets/sheet1.xml', sheetXml);
+
+    // Gerar o arquivo final modificado
+    const patchedBuffer = await zip.generateAsync({ type: 'arraybuffer' });
+    const blob = new Blob([patchedBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `lancamentos_mei_${new Date().toISOString().split('T')[0]}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
