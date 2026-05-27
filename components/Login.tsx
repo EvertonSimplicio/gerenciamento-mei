@@ -57,7 +57,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 25%, #6B8DD6 50%, #8E37D7 75%, #667eea 100%)' }}>
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #0c1929 50%, #1a2744 75%, #0f172a 100%)' }}>
       <style>{`
         @keyframes float {
           0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -70,12 +70,8 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
           66% { transform: translateY(-18px) rotate(6deg); }
         }
         @keyframes pulse-glow {
-          0%, 100% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.4); }
-          50% { box-shadow: 0 0 40px rgba(236, 72, 153, 0.7), 0 0 60px rgba(139, 92, 246, 0.3); }
-        }
-        @keyframes shimmer {
-          0% { background-position: -200% center; }
-          100% { background-position: 200% center; }
+          0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.4); }
+          50% { box-shadow: 0 0 40px rgba(59, 130, 246, 0.7), 0 0 60px rgba(30, 64, 175, 0.3); }
         }
         @keyframes gradient-border {
           0% { background-position: 0% 50%; }
@@ -103,26 +99,26 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
           animation: pulse-glow 2s ease-in-out infinite;
         }
         .gradient-border-bg {
-          background: linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6, #10b981, #ec4899);
+          background: linear-gradient(135deg, #1e40af, #3b82f6, #0ea5e9, #2563eb, #1e40af);
           background-size: 300% 300%;
           animation: gradient-border 4s ease infinite;
         }
         .btn-gradient {
-          background: linear-gradient(135deg, #8b5cf6, #3b82f6, #8b5cf6);
+          background: linear-gradient(135deg, #1e40af, #2563eb, #1e40af);
           background-size: 200% 200%;
           transition: all 0.3s ease;
         }
         .btn-gradient:hover {
           background-position: 100% 0;
-          box-shadow: 0 10px 40px rgba(139, 92, 246, 0.5);
+          box-shadow: 0 10px 40px rgba(37, 99, 235, 0.5);
           transform: translateY(-2px);
         }
         .btn-gradient:active {
           transform: translateY(0) scale(0.98);
         }
         .input-focus-color:focus {
-          border-color: #8b5cf6;
-          box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+          border-color: #2563eb;
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
         }
         .shimmer-btn {
           position: relative;
@@ -135,7 +131,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
           left: -100%;
           width: 100%;
           height: 100%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
           transition: left 0.5s ease;
         }
         .shimmer-btn:hover::after {
@@ -143,39 +139,39 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         }
       `}</style>
 
-      <div className="absolute top-[-5%] left-[-5%] w-72 h-72 bg-pink-500/30 rounded-full blur-[100px] animate-float"></div>
-      <div className="absolute bottom-[-10%] right-[-5%] w-80 h-80 bg-cyan-400/30 rounded-full blur-[100px] animate-float-delay"></div>
-      <div className="absolute top-[40%] right-[10%] w-48 h-48 bg-yellow-400/20 rounded-full blur-[80px] animate-float"></div>
-      <div className="absolute bottom-[20%] left-[5%] w-56 h-56 bg-emerald-400/20 rounded-full blur-[90px] animate-float-delay"></div>
+      <div className="absolute top-[-5%] left-[-5%] w-72 h-72 bg-blue-600/20 rounded-full blur-[100px] animate-float"></div>
+      <div className="absolute bottom-[-10%] right-[-5%] w-80 h-80 bg-cyan-700/15 rounded-full blur-[100px] animate-float-delay"></div>
+      <div className="absolute top-[40%] right-[10%] w-48 h-48 bg-sky-500/10 rounded-full blur-[80px] animate-float"></div>
+      <div className="absolute bottom-[20%] left-[5%] w-56 h-56 bg-indigo-600/15 rounded-full blur-[90px] animate-float-delay"></div>
 
-      <div className="absolute top-16 left-16 w-4 h-4 bg-pink-400 rounded-full opacity-60 animate-float"></div>
-      <div className="absolute top-32 right-20 w-3 h-3 bg-yellow-300 rounded-full opacity-70 animate-float-delay"></div>
-      <div className="absolute bottom-24 left-24 w-5 h-5 bg-cyan-300 rounded-full opacity-50 animate-float"></div>
-      <div className="absolute bottom-40 right-16 w-3 h-3 bg-purple-300 rounded-full opacity-60 animate-float-delay"></div>
-      <div className="absolute top-[60%] left-[15%] w-2 h-2 bg-white rounded-full opacity-40 animate-float"></div>
+      <div className="absolute top-16 left-16 w-4 h-4 bg-blue-400/40 rounded-full animate-float"></div>
+      <div className="absolute top-32 right-20 w-3 h-3 bg-cyan-400/50 rounded-full animate-float-delay"></div>
+      <div className="absolute bottom-24 left-24 w-5 h-5 bg-sky-300/30 rounded-full animate-float"></div>
+      <div className="absolute bottom-40 right-16 w-3 h-3 bg-indigo-400/40 rounded-full animate-float-delay"></div>
+      <div className="absolute top-[60%] left-[15%] w-2 h-2 bg-white/20 rounded-full animate-float"></div>
 
       <div className="w-full max-w-md z-10 animate-fade-in-up">
         <div className="text-center mb-8">
-          <div className="relative inline-flex items-center justify-center w-28 h-28 rounded-3xl shadow-2xl mb-6 animate-pulse-glow" style={{ background: 'linear-gradient(135deg, #ec4899, #8b5cf6, #3b82f6)' }}>
-            <div className="absolute -top-1 -right-1 bg-emerald-500 p-2.5 rounded-xl shadow-lg animate-float">
+          <div className="relative inline-flex items-center justify-center w-28 h-28 rounded-3xl shadow-2xl mb-6 animate-pulse-glow" style={{ background: 'linear-gradient(135deg, #1e3a5f, #2563eb, #0ea5e9)' }}>
+            <div className="absolute -top-1 -right-1 bg-emerald-600 p-2.5 rounded-xl shadow-lg animate-float">
               <i className="fas fa-store text-white text-lg"></i>
             </div>
             <i className="fas fa-user-tie text-white text-5xl"></i>
           </div>
           <h1 className="text-4xl font-black text-white tracking-tight drop-shadow-lg">
             Gerenciamento{' '}
-            <span style={{ background: 'linear-gradient(135deg, #fbbf24, #f59e0b, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <span style={{ background: 'linear-gradient(135deg, #38bdf8, #0ea5e9, #0284c7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               Mei
             </span>
           </h1>
-          <p className="text-white/70 mt-2 font-bold uppercase tracking-[0.25em] text-[11px]">Portal do Empreendedor</p>
+          <p className="text-slate-400 mt-2 font-bold uppercase tracking-[0.25em] text-[11px]">Portal do Empreendedor</p>
         </div>
 
         <div className="rounded-[2.5rem] p-1 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-          <div className="bg-white/95 backdrop-blur-xl rounded-[2.25rem] p-10 shadow-2xl">
+          <div className="bg-slate-800/90 backdrop-blur-xl rounded-[2.25rem] p-10 shadow-2xl border border-slate-700/50">
             <div className="gradient-border-bg rounded-2xl p-[2px] mb-8">
-              <div className="bg-white rounded-2xl px-6 py-4">
-                <h2 className="text-2xl font-black text-center uppercase tracking-tight" style={{ background: 'linear-gradient(135deg, #8b5cf6, #3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <div className="bg-slate-800 rounded-2xl px-6 py-4">
+                <h2 className="text-2xl font-black text-center uppercase tracking-tight" style={{ background: 'linear-gradient(135deg, #60a5fa, #3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                   {isSignUp ? 'Criar Conta' : 'Entrar no Painel'}
                 </h2>
               </div>
@@ -186,7 +182,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                 <div className="animate-fade-in-up">
                   <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Nome</label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
                       <i className="fas fa-user text-sm"></i>
                     </span>
                     <input
@@ -194,7 +190,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
-                      className="w-full pl-11 pr-4 py-3.5 rounded-xl border-2 border-slate-100 input-focus-color focus:outline-none font-bold text-sm bg-slate-50/50 transition-all"
+                      className="w-full pl-11 pr-4 py-3.5 rounded-xl border-2 border-slate-600 input-focus-color focus:outline-none font-bold text-sm bg-slate-700/50 text-white placeholder-slate-500 transition-all"
                       placeholder="Seu nome completo"
                     />
                   </div>
@@ -204,7 +200,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               <div>
                 <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Email</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
                     <i className="fas fa-envelope text-sm"></i>
                   </span>
                   <input
@@ -212,7 +208,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full pl-11 pr-4 py-3.5 rounded-xl border-2 border-slate-100 input-focus-color focus:outline-none font-bold text-sm bg-slate-50/50 transition-all"
+                    className="w-full pl-11 pr-4 py-3.5 rounded-xl border-2 border-slate-600 input-focus-color focus:outline-none font-bold text-sm bg-slate-700/50 text-white placeholder-slate-500 transition-all"
                     placeholder="seu@email.com"
                   />
                 </div>
@@ -221,7 +217,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               <div>
                 <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Senha</label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
                     <i className="fas fa-lock text-sm"></i>
                   </span>
                   <input
@@ -230,13 +226,13 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     minLength={6}
-                    className="w-full pl-11 pr-12 py-3.5 rounded-xl border-2 border-slate-100 input-focus-color focus:outline-none font-bold text-sm bg-slate-50/50 transition-all"
+                    className="w-full pl-11 pr-12 py-3.5 rounded-xl border-2 border-slate-600 input-focus-color focus:outline-none font-bold text-sm bg-slate-700/50 text-white placeholder-slate-500 transition-all"
                     placeholder="Mínimo 6 caracteres"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 hover:text-slate-500 transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
                   >
                     <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
                   </button>
@@ -244,8 +240,8 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               </div>
 
               {error && (
-                <div className="bg-gradient-to-r from-pink-50 to-rose-50 border border-pink-100 rounded-xl p-3 text-center">
-                  <p className="text-rose-600 text-[11px] font-black uppercase">
+                <div className="bg-red-950/50 border border-red-800/50 rounded-xl p-3 text-center">
+                  <p className="text-red-400 text-[11px] font-black uppercase">
                     <i className="fas fa-exclamation-circle mr-1"></i>
                     {error}
                   </p>
@@ -267,20 +263,20 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             </form>
 
             <div className="mt-6 flex justify-center">
-              <div className="h-1 w-16 rounded-full" style={{ background: 'linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6)' }}></div>
+              <div className="h-1 w-16 rounded-full" style={{ background: 'linear-gradient(90deg, #1e40af, #3b82f6, #0ea5e9)' }}></div>
             </div>
 
-            <p className="mt-4 text-center text-slate-400 text-[10px] font-black uppercase tracking-[0.15em]">
+            <p className="mt-4 text-center text-slate-500 text-[10px] font-black uppercase tracking-[0.15em]">
               <i className="fas fa-shield-alt mr-1 text-emerald-500"></i>
               Acesso Seguro via Supabase
             </p>
           </div>
         </div>
 
-        <p className="text-center text-white/50 text-xs mt-8 font-bold">
+        <p className="text-center text-slate-500 text-xs mt-8 font-bold">
           &copy; 2025 Gerenciamento Mei Digital.
           <br />
-          <span className="uppercase text-[10px] tracking-[0.2em] font-black" style={{ background: 'linear-gradient(135deg, #fbbf24, #ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <span className="uppercase text-[10px] tracking-[0.2em] font-black" style={{ background: 'linear-gradient(135deg, #38bdf8, #0ea5e9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             Organização & Crescimento
           </span>
         </p>
