@@ -130,15 +130,6 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             </button>
           </form>
 
-          <div className="mt-6 text-center">
-            <button
-              onClick={() => { setIsSignUp(!isSignUp); setError(null); }}
-              className="text-blue-600 text-xs font-black uppercase tracking-widest hover:underline"
-            >
-              {isSignUp ? 'Já tem conta? Entrar' : 'Não tem conta? Criar uma'}
-            </button>
-          </div>
-
           <div className="mt-6 flex justify-center">
             <div className="h-1 w-12 bg-slate-200 rounded-full"></div>
           </div>
