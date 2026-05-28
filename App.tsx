@@ -231,12 +231,20 @@ const App: React.FC = () => {
     const tx = transactions.find(t => t.id === id);
     if (!tx) return;
 
-    await supabaseService.deleteTransaction(id);
-    
-    const acc = accounts.find(a => a.id === tx.accountId);
-    if (acc) {
-      const revert = tx.type === TransactionType.INCOME ? -tx.amount : tx.amount;
-      await supabaseService.saveAccount({ ...acc, balance: acc.balance + revert });
+    const confirmed = window.confirm("Tem certeza que deseja excluir este lançamento?");
+    if (!confirmed) return;
+
+    try {
+      await supabaseService.deleteTransaction(id);
+      
+      const acc = accounts.find(a => a.id === tx.accountId);
+      if (acc) {
+        const revert = tx.type === TransactionType.INCOME ? -tx.amount : tx.amount;
+        await supabaseService.saveAccount({ ...acc, balance: acc.balance + revert });
+      }
+    } catch (error: any) {
+      console.error("Erro ao excluir lançamento:", error);
+      alert("Erro ao excluir o lançamento: " + error.message);
     }
   };
 
