@@ -4,18 +4,21 @@ import React, { useState, useEffect } from 'react';
 interface NotesModalProps {
   onClose: () => void;
   notes: string;
-  onSave: (notes: string) => void;
+  onSave: (notes: string) => Promise<void>;
 }
 
 const NotesModal: React.FC<NotesModalProps> = ({ onClose, notes, onSave }) => {
   const [content, setContent] = useState(notes);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setContent(notes);
   }, [notes]);
 
-  const handleSave = () => {
-    onSave(content);
+  const handleSave = async () => {
+    setSaving(true);
+    await onSave(content);
+    setSaving(false);
     onClose();
   };
 
@@ -50,10 +53,14 @@ const NotesModal: React.FC<NotesModalProps> = ({ onClose, notes, onSave }) => {
           </button>
           <button
             onClick={handleSave}
-            className="px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20"
+            disabled={saving}
+            className="px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/20 disabled:opacity-50"
           >
-            <i className="fas fa-save mr-2"></i>
-            Salvar
+            {saving ? (
+              <><i className="fas fa-spinner fa-spin mr-2"></i>Salvando...</>
+            ) : (
+              <><i className="fas fa-save mr-2"></i>Salvar</>
+            )}
           </button>
         </div>
       </div>

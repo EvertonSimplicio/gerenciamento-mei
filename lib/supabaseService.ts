@@ -155,12 +155,13 @@ export const supabaseService = {
 
       if (error) {
         if (error.code === 'PGRST116') return '';
-        handleSupabaseError(error, `getNotes(${userId})`);
+        console.error('Erro ao buscar anotações:', error.message);
+        return '';
       }
 
       return data?.content || '';
     } catch (error) {
-      handleSupabaseError(error, `getNotes(${userId})`);
+      console.error('Erro ao buscar anotações:', error);
       return '';
     }
   },
@@ -174,9 +175,11 @@ export const supabaseService = {
           content: content,
         }, { onConflict: 'user_id' });
 
-      if (error) handleSupabaseError(error, `saveNotes(${userId})`);
+      if (error) {
+        console.error('Erro ao salvar anotações:', error.message);
+      }
     } catch (error) {
-      handleSupabaseError(error, `saveNotes(${userId})`);
+      console.error('Erro ao salvar anotações:', error);
     }
   },
 
