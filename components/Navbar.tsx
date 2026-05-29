@@ -6,9 +6,10 @@ interface NavbarProps {
   setView: (view: any) => void;
   onLogout: () => void;
   userName: string;
+  onOpenNotes: () => void;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName }) => {
+const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName, onOpenNotes }) => {
   return (
     <nav className="bg-white border-b-2 border-slate-200 sticky top-0 z-20 shadow-sm">
       <div className="container mx-auto px-4">
@@ -55,6 +56,13 @@ const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName
           </div>
 
           <div className="flex items-center space-x-6">
+            <button 
+              onClick={onOpenNotes}
+              className="text-black hover:text-blue-600 transition-all hover:scale-110"
+              title="Anotações"
+            >
+              <i className="fas fa-sticky-note text-xl"></i>
+            </button>
             <button 
               onClick={onLogout}
               className="text-black hover:text-red-700 transition-all hover:scale-110"

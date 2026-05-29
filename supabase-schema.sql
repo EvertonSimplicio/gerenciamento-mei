@@ -67,11 +67,20 @@ create table transactions (
 );
 
 -- ============================================
+-- Tabela: notes
+-- ============================================
+create table notes (
+  user_id uuid primary key references public.users(id) on delete cascade,
+  content text default ''
+);
+
+-- ============================================
 -- Row Level Security (RLS)
 -- ============================================
 alter table users enable row level security;
 alter table accounts enable row level security;
 alter table transactions enable row level security;
+alter table notes enable row level security;
 
 -- Users policies
 create policy "Users can view own profile"
@@ -118,6 +127,19 @@ create policy "Users can update own transactions"
 
 create policy "Users can delete own transactions"
   on transactions for delete
+  using (auth.uid() = user_id);
+
+-- Notes policies
+create policy "Users can view own notes"
+  on notes for select
+  using (auth.uid() = user_id);
+
+create policy "Users can insert own notes"
+  on notes for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users can update own notes"
+  on notes for update
   using (auth.uid() = user_id);
 
 -- ============================================

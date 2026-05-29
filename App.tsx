@@ -10,6 +10,7 @@ import Navbar from './components/Navbar';
 import AddTransactionModal from './components/AddTransactionModal';
 import MeiReport from './components/MeiReport';
 import Settings from './components/Settings';
+import NotesModal from './components/NotesModal';
 import { supabase } from './lib/supabase';
 import { supabaseService } from './lib/supabaseService';
 
@@ -25,6 +26,8 @@ const App: React.FC = () => {
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [transactionToEdit, setTransactionToEdit] = useState<Transaction | null>(null);
+  const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
+  const [notes, setNotes] = useState('');
 
   // Monitor Auth State
   useEffect(() => {
@@ -116,6 +119,15 @@ const App: React.FC = () => {
       unsubTxs();
       unsubAccs();
     };
+  }, [user]);
+
+  // Load notes from Supabase
+  useEffect(() => {
+    if (!user) {
+      setNotes('');
+      return;
+    }
+    supabaseService.getNotes(user.id).then(setNotes);
   }, [user]);
 
   const handleLogin = () => {
@@ -274,6 +286,13 @@ const App: React.FC = () => {
     }
   };
 
+  const saveNotes = async (newNotes: string) => {
+    setNotes(newNotes);
+    if (user) {
+      await supabaseService.saveNotes(user.id, newNotes);
+    }
+  };
+
   const importTransactions = async (
     newTxs: Omit<Transaction, 'id' | 'userId'>[],
     progressCallback?: (processed: number, total: number) => void
@@ -385,6 +404,7 @@ const App: React.FC = () => {
         setView={setView} 
         onLogout={handleLogout} 
         userName={user.meiName}
+        onOpenNotes={() => setIsNotesModalOpen(true)}
       />
 
       <main className="flex-grow container mx-auto px-4 py-8 pb-24 md:pb-8">
@@ -446,6 +466,14 @@ const App: React.FC = () => {
           onSubmit={updateTransaction}
           accounts={accounts}
           categories={categories}
+        />
+      )}
+
+      {isNotesModalOpen && (
+        <NotesModal 
+          onClose={() => setIsNotesModalOpen(false)}
+          notes={notes}
+          onSave={saveNotes}
         />
       )}
 

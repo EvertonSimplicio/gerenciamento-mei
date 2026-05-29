@@ -143,6 +143,44 @@ export const supabaseService = {
   },
 
   // =====================
+  // Notes
+  // =====================
+  async getNotes(userId: string): Promise<string> {
+    try {
+      const { data, error } = await supabase
+        .from('notes')
+        .select('content')
+        .eq('user_id', userId)
+        .single();
+
+      if (error) {
+        if (error.code === 'PGRST116') return '';
+        handleSupabaseError(error, `getNotes(${userId})`);
+      }
+
+      return data?.content || '';
+    } catch (error) {
+      handleSupabaseError(error, `getNotes(${userId})`);
+      return '';
+    }
+  },
+
+  async saveNotes(userId: string, content: string): Promise<void> {
+    try {
+      const { error } = await supabase
+        .from('notes')
+        .upsert({
+          user_id: userId,
+          content: content,
+        }, { onConflict: 'user_id' });
+
+      if (error) handleSupabaseError(error, `saveNotes(${userId})`);
+    } catch (error) {
+      handleSupabaseError(error, `saveNotes(${userId})`);
+    }
+  },
+
+  // =====================
   // Transactions
   // =====================
   async getTransactions(userId: string): Promise<Transaction[]> {
