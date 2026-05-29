@@ -146,41 +146,29 @@ export const supabaseService = {
   // Notes
   // =====================
   async getNotes(userId: string): Promise<string> {
-    try {
-      const { data, error } = await supabase
-        .from('notes')
-        .select('content')
-        .eq('user_id', userId)
-        .single();
+    const { data, error } = await supabase
+      .from('notes')
+      .select('content')
+      .eq('user_id', userId)
+      .single();
 
-      if (error) {
-        if (error.code === 'PGRST116') return '';
-        console.error('Erro ao buscar anotações:', error.message);
-        return '';
-      }
-
-      return data?.content || '';
-    } catch (error) {
-      console.error('Erro ao buscar anotações:', error);
-      return '';
+    if (error) {
+      if (error.code === 'PGRST116') return '';
+      throw error;
     }
+
+    return data?.content || '';
   },
 
   async saveNotes(userId: string, content: string): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from('notes')
-        .upsert({
-          user_id: userId,
-          content: content,
-        }, { onConflict: 'user_id' });
+    const { error } = await supabase
+      .from('notes')
+      .upsert({
+        user_id: userId,
+        content: content,
+      }, { onConflict: 'user_id' });
 
-      if (error) {
-        console.error('Erro ao salvar anotações:', error.message);
-      }
-    } catch (error) {
-      console.error('Erro ao salvar anotações:', error);
-    }
+    if (error) throw error;
   },
 
   // =====================

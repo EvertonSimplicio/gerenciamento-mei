@@ -127,7 +127,9 @@ const App: React.FC = () => {
       setNotes('');
       return;
     }
-    supabaseService.getNotes(user.id).then(setNotes);
+    supabaseService.getNotes(user.id).then(setNotes).catch((err) => {
+      console.error("Erro ao carregar anotações:", err);
+    });
   }, [user]);
 
   const handleLogin = () => {
@@ -289,7 +291,12 @@ const App: React.FC = () => {
   const saveNotes = async (newNotes: string) => {
     setNotes(newNotes);
     if (user) {
-      await supabaseService.saveNotes(user.id, newNotes);
+      try {
+        await supabaseService.saveNotes(user.id, newNotes);
+      } catch (error: any) {
+        console.error("Erro ao salvar anotações:", error);
+        alert("Erro ao salvar anotações: " + error.message);
+      }
     }
   };
 
