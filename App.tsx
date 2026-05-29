@@ -237,6 +237,8 @@ const App: React.FC = () => {
     try {
       await supabaseService.deleteTransaction(id);
       
+      setTransactions(prev => prev.filter(t => t.id !== id));
+      
       const acc = accounts.find(a => a.id === tx.accountId);
       if (acc) {
         const revert = tx.type === TransactionType.INCOME ? -tx.amount : tx.amount;
