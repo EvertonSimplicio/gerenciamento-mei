@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
 interface LoginProps {
@@ -10,10 +10,11 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSignUp, setIsSignUp] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => localStorage.getItem('mei_saved_email') || '');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => localStorage.getItem('mei_remember') === 'true');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +38,13 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
           password,
         });
         if (signInError) throw signInError;
+        if (rememberMe) {
+          localStorage.setItem('mei_saved_email', email);
+          localStorage.setItem('mei_remember', 'true');
+        } else {
+          localStorage.removeItem('mei_saved_email');
+          localStorage.removeItem('mei_remember');
+        }
         onLogin();
       }
     } catch (err: any) {
@@ -238,6 +246,21 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   </button>
                 </div>
               </div>
+
+              {!isSignUp && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="rememberMe"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-600 bg-slate-700/50 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  />
+                  <label htmlFor="rememberMe" className="text-slate-400 text-xs font-bold cursor-pointer select-none">
+                    Lembrar meu email
+                  </label>
+                </div>
+              )}
 
               {error && (
                 <div className="bg-red-950/50 border border-red-800/50 rounded-xl p-3 text-center">
