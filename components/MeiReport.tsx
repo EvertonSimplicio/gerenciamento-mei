@@ -1,13 +1,14 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { Transaction, TransactionType } from '../types';
+import { Transaction, TransactionType, User } from '../types';
 
 interface MeiReportProps {
+  user: User;
   transactions: Transaction[];
   categories: { INCOME: string[], EXPENSE: string[] };
 }
 
-const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
+const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories, user: savedUser }) => {
   const defaultPeriod = useMemo(() => {
     if (transactions.length === 0) {
       const now = new Date();
@@ -15,7 +16,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
     }
 
     const validDates = transactions
-      .map(t => new Date(t.date))
+      .map(t => new Date(t.date+'T12:00:00'))
       .filter(d => !Number.isNaN(d.getTime()));
 
     if (validDates.length === 0) {
@@ -30,25 +31,11 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
   const [selectedMonth, setSelectedMonth] = useState(defaultPeriod.month);
   const [selectedYear, setSelectedYear] = useState(defaultPeriod.year);
 
-  useEffect(() => {
-    if (transactions.length === 0) return;
-
-    const currentPeriodHasData = transactions.some(t => {
-      const date = new Date(t.date);
-      return !Number.isNaN(date.getTime()) && date.getMonth() === selectedMonth && date.getFullYear() === selectedYear;
-    });
-
-    if (!currentPeriodHasData) {
-      setSelectedMonth(defaultPeriod.month);
-      setSelectedYear(defaultPeriod.year);
-    }
-  }, [transactions, selectedMonth, selectedYear, defaultPeriod]);
-
   const availableYears = useMemo(() => {
     const years = new Set<number>();
     years.add(new Date().getFullYear());
     transactions.forEach(t => {
-      const year = new Date(t.date).getFullYear();
+      const year = new Date(t.date+'T12:00:00').getFullYear();
       if (!Number.isNaN(year)) {
         years.add(year);
       }
@@ -73,7 +60,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
       const [y, m] = dateStr.split('-');
       const year = parseInt(y, 10);
       const month = parseInt(m, 10) - 1;
-      return !Number.isNaN(year) && !Number.isNaN(month) && month === selectedMonth && year === selectedYear;
+      return !Number.isNaN(year) && !Number.isNaN(month) && (selectedMonth === -1 || month === selectedMonth) && year === selectedYear;
     });
 
     let revendaMercadoriasNoNF = 0;
@@ -135,7 +122,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
     return val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
-  const savedUser = JSON.parse(localStorage.getItem('mei_user') || '{}');
+  const periodLabel = selectedMonth === -1 ? 'Ano completo' : monthsList[selectedMonth];
 
   return (
     <div className="max-w-4xl mx-auto py-4">
@@ -175,20 +162,21 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
       
       <header className="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 bg-white p-6 rounded-2xl border-2 border-slate-200 shadow-sm">
         <div>
-          <h1 className="text-2xl font-black text-black uppercase tracking-tight">Relatório Mensal</h1>
-          <p className="text-slate-500 font-bold text-sm">Gere o documento oficial de faturamento.</p>
+          <h1 className="text-2xl font-black text-black uppercase tracking-tight">{selectedMonth === -1 ? 'Relatório Anual' : 'Relatório Mensal'}</h1>
+          <p className="text-slate-500 font-bold text-sm">Confira as receitas da empresa selecionada e imprima o relatório.</p>
         </div>
         
         <div className="flex flex-wrap gap-2">
           <select 
-            value={selectedMonth} 
+            aria-label="Mês do relatório" value={selectedMonth} 
             onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
             className="bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2 text-sm font-black text-black outline-none focus:border-blue-500"
           >
+            <option value={-1}>Ano completo</option>
             {monthsList.map((m, i) => <option key={m} value={i}>{m}</option>)}
           </select>
           <select 
-            value={selectedYear} 
+            aria-label="Ano do relatório" value={selectedYear} 
             onChange={(e) => {
               const year = parseInt(e.target.value, 10);
               if (!Number.isNaN(year)) {
@@ -203,16 +191,39 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
             onClick={handlePrint}
             className="bg-blue-600 text-white px-6 py-2 rounded-xl hover:bg-blue-700 transition-all font-black flex items-center gap-2 shadow-lg shadow-blue-500/20"
           >
-            <i className="fas fa-print"></i>
+            <i aria-hidden="true" className="fas fa-print"></i>
             <span>IMPRIMIR</span>
           </button>
         </div>
       </header>
 
-      <div className="overflow-x-auto pb-4 no-scrollbar">
-        <div className="print-area bg-white border-[2px] border-black p-4 md:p-6 shadow-sm text-black font-sans mx-auto min-w-[700px] md:min-w-0">
+      <section aria-label="Resumo mensal no celular" className="report-mobile md:hidden space-y-4 mb-4">
+        <div className="bg-blue-700 text-white rounded-2xl p-5">
+          <p className="text-sm font-bold">{periodLabel} / {selectedYear}</p>
+          <h2 className="font-bold mt-2">Receita bruta total</h2>
+          <p className="text-2xl font-black break-all">R$ {formatCurrency(reportData.total)}</p>
+          <p className="text-sm mt-3 break-words">{savedUser.razaoSocial || savedUser.meiName || 'Empresa'}</p>
+          <p className="text-sm break-words">CNPJ: {savedUser.cnpj || 'Não informado'}</p>
+        </div>
+        {reportHasNoData && <p className="bg-yellow-50 border border-yellow-300 rounded-xl p-4">Nenhum lançamento encontrado neste período.</p>}
+        {[
+          { title: 'Comércio · Revenda de mercadorias', without: reportData.revendaMercadoriasNoNF, withInvoice: reportData.revendaMercadoriasNF, total: reportData.revendaMercadoriasTotal },
+          { title: 'Indústria · Produtos industrializados', without: reportData.industrializacaoNoNF, withInvoice: reportData.industrializacaoNF, total: reportData.industrializacaoTotal },
+          { title: 'Prestação de serviços', without: reportData.prestacaoServicosNoNF, withInvoice: reportData.prestacaoServicosNF, total: reportData.prestacaoServicosTotal }
+        ].map(section => <article key={section.title} className="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 className="font-black mb-4">{section.title}</h3>
+          <dl className="space-y-3">
+            <div><dt className="text-sm text-slate-600">Sem emissão de documento fiscal</dt><dd className="font-bold break-all">R$ {formatCurrency(section.without)}</dd></div>
+            <div><dt className="text-sm text-slate-600">Com emissão de documento fiscal</dt><dd className="font-bold break-all">R$ {formatCurrency(section.withInvoice)}</dd></div>
+            <div className="border-t pt-3"><dt className="text-sm">Subtotal</dt><dd className="font-black break-all">R$ {formatCurrency(section.total)}</dd></div>
+          </dl>
+        </article>)}
+        <p className="text-sm text-slate-600">Para o documento completo com campos de assinatura, use Imprimir. A opção de salvar PDF depende do navegador.</p>
+      </section>
+      <div className="report-document hidden md:block overflow-x-auto pb-4">
+        <div className="print-area bg-white border-[2px] border-black p-4 md:p-6 shadow-sm text-black font-sans mx-auto min-w-0">
           <div className="text-center mb-4 border-b-2 border-black pb-3">
-            <h2 className="text-xl md:text-2xl font-black uppercase text-black leading-tight">Relatório Mensal das Receitas Brutas</h2>
+            <h2 className="text-xl md:text-2xl font-black uppercase text-black leading-tight">{selectedMonth === -1 ? 'Resumo Anual das Receitas Brutas' : 'Relatório Mensal das Receitas Brutas'}</h2>
           </div>
 
         <div className="space-y-2 mb-4">
@@ -231,7 +242,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
           <div className="flex gap-4 items-end">
             <span className="font-black text-[11px] md:text-sm uppercase whitespace-nowrap">Período de Referência:</span>
             <div className="border-b border-black flex-1 font-bold text-[11px] md:text-sm h-5 px-2 italic uppercase">
-              {monthsList[selectedMonth]} / {selectedYear}
+              {periodLabel} / {selectedYear}
             </div>
           </div>
         </div>
@@ -245,7 +256,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
         <table className="w-full border-collapse border-2 border-black mb-4">
           <thead>
             <tr className="bg-slate-100">
-              <th className="border border-black p-2 text-[10px] md:text-[11px] font-black uppercase text-left w-3/4">Receita Bruta Mensal - Discriminação</th>
+              <th className="border border-black p-2 text-[10px] md:text-[11px] font-black uppercase text-left w-3/4">Receita Bruta - Discriminação</th>
               <th className="border border-black p-2 text-[10px] md:text-[11px] font-black uppercase text-center">Valor (R$)</th>
             </tr>
           </thead>
@@ -302,7 +313,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories }) => {
             </tr>
 
             <tr className="bg-slate-200">
-              <td className="border border-black p-2 text-[11px] md:text-[13px] font-black text-right uppercase">Total Geral das Receitas Brutas no Mês (3 + 6 + 9)</td>
+              <td className="border border-black p-2 text-[11px] md:text-[13px] font-black text-right uppercase">Total Geral das Receitas Brutas no Período (3 + 6 + 9)</td>
               <td className="border border-black p-2 text-right text-[11px] md:text-[13px] font-black">R$ {formatCurrency(reportData.total)}</td>
             </tr>
           </tbody>

@@ -26,6 +26,7 @@ export interface Account {
 }
 
 export interface User {
+  companyId?: string;
   id: string;
   name: string;
   email: string;
@@ -36,6 +37,13 @@ export interface User {
   endereco?: string;
   meiLimit?: number;
   categories?: { INCOME: string[], EXPENSE: string[] };
+}
+
+export interface Company {
+  id: string;
+  meiName: string;
+  cnpj?: string;
+  razaoSocial?: string;
 }
 
 export interface AppState {

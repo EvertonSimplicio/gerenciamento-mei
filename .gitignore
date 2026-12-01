@@ -30,3 +30,21 @@ dist-ssr
 
 # Firebase config (contains API keys - use env vars in production)
 firebase-applet-config.json
+
+# Copias locais do banco (incluem dados privados)
+backups/
+*.dump
+*.dump.sha256
+
+# SQLite local
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Capturas de validacao local
+mobile-validation/
+
+# Dados em uso, logs e controle de backup
+.data/
+__pycache__/

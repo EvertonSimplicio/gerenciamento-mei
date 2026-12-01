@@ -7,3 +7,39 @@
 body {
   @apply font-sans bg-slate-50 text-slate-900;
 }
+
+/* Shared mobile layout: leave room for device cutouts and browser controls. */
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+button, a, input, select, textarea { touch-action: manipulation; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.app-content { min-width: 0; padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
+.mobile-nav { padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
+.mobile-nav button { min-height: 48px; min-width: 0; }
+.add-transaction { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+.modal-layer { position: fixed; inset: 0; bottom: auto; height: 100dvh; padding: 12px; outline: none; }
+.modal-panel { display: flex; flex-direction: column; min-height: 0; max-height: 100%; }
+.modal-header, .modal-footer { flex-shrink: 0; }
+.modal-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.icon-button { min-width: 44px; min-height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: max(16px, 1em); }
+  .modal-header, .modal-scroll, .modal-footer { padding: 16px; }
+  .modal-header h2 { font-size: 18px; }
+  .settings-page section > form, .settings-page section > div { padding-left: 16px; padding-right: 16px; }
+  .settings-page h1 { font-size: 25px; }
+}
+@media (min-width: 1280px) {
+  .app-content { padding-bottom: 2rem; }
+  .add-transaction { bottom: 2rem; }
+}
+@media print {
+  .mobile-nav, .add-transaction, .report-mobile { display: none !important; }
+  .app-content { padding: 0 !important; }
+  .report-document { display: block !important; overflow: visible !important; }
+  .print-area { min-width: 0 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

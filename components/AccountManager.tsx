@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import { useModalLayout } from '../lib/useModalLayout';
 import { Account } from '../types';
 
 interface AccountManagerProps {
@@ -10,6 +11,7 @@ interface AccountManagerProps {
 
 const AccountManager: React.FC<AccountManagerProps> = ({ accounts, onUpdateAccount, onAddAccount }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const modalRef = useModalLayout(() => setIsModalOpen(false), isModalOpen);
   const [editId, setEditId] = useState<string | null>(null);
   const [formData, setFormData] = useState<{name: string, balance: number, color: string, type: 'CHECKING' | 'SAVINGS' | 'CASH' | 'INVESTMENT'}>({ 
     name: '', 
@@ -47,7 +49,7 @@ const AccountManager: React.FC<AccountManagerProps> = ({ accounts, onUpdateAccou
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-black text-black">Minhas Contas</h1>
+          <h1 className="text-2xl font-black text-black break-words">Minhas Contas</h1>
           <p className="text-black font-bold">Gerencie seus saldos e contas bancárias.</p>
         </div>
       </div>
@@ -59,28 +61,28 @@ const AccountManager: React.FC<AccountManagerProps> = ({ accounts, onUpdateAccou
             <div className="p-6">
               <div className="flex justify-between items-start mb-6">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                  <i className={`fas fa-university text-xl text-black transition-colors`}></i>
+                  <i aria-hidden="true" className={`fas fa-university text-xl text-black transition-colors`}></i>
                 </div>
                 <button 
                   onClick={() => openEdit(acc)}
                   className="text-black hover:text-blue-600 transition-all p-2 hover:bg-slate-100 rounded-full"
                   title="Editar conta"
                 >
-                  <i className="fas fa-ellipsis-v text-xl"></i>
+                  <i aria-hidden="true" className="fas fa-ellipsis-v text-xl"></i>
                 </button>
               </div>
-              <h3 className="text-lg font-black text-black mb-1">{acc.name}</h3>
+              <h3 className="text-lg font-black text-black mb-1 break-words">{acc.name}</h3>
               <p className="text-black font-bold text-xs mb-4 uppercase tracking-tighter opacity-80">
                 {acc.type === 'CHECKING' ? 'Conta Corrente' : 
                  acc.type === 'SAVINGS' ? 'Poupança' : 
                  acc.type === 'CASH' ? 'Dinheiro em Espécie' : 'Investimento'}
               </p>
-              <p className="text-2xl font-black text-black">
+              <p className="text-2xl font-black text-black break-words">
                 {acc.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
               </p>
               
               <div className="mt-6 pt-6 border-t-2 border-slate-100 flex justify-between items-center text-xs font-black">
-                <span className="text-emerald-700 uppercase tracking-widest"><i className="fas fa-check-circle mr-1"></i> ATIVA</span>
+                <span className="text-emerald-700 uppercase tracking-widest"><i aria-hidden="true" className="fas fa-check-circle mr-1"></i> ATIVA</span>
                 <span className="text-black opacity-60">Atualizado agora</span>
               </div>
             </div>
@@ -89,23 +91,23 @@ const AccountManager: React.FC<AccountManagerProps> = ({ accounts, onUpdateAccou
 
         <button onClick={openAdd} className="border-4 border-dashed border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-center text-black hover:border-blue-400 hover:text-blue-700 transition-all bg-slate-50">
           <div className="w-12 h-12 bg-white rounded-full border-2 border-slate-300 flex items-center justify-center shadow-sm mb-4">
-            <i className="fas fa-plus text-xl"></i>
+            <i aria-hidden="true" className="fas fa-plus text-xl"></i>
           </div>
           <span className="font-black uppercase tracking-widest text-xs">Adicionar Nova Conta</span>
         </button>
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="account-title" tabIndex={-1} className="modal-layer z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsModalOpen(false)}></div>
-          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl relative overflow-hidden border-2 border-black animate-in zoom-in duration-200">
-            <div className="p-6 border-b-2 border-slate-100 flex justify-between items-center">
-              <h2 className="text-xl font-black text-black uppercase">{editId ? 'Editar Conta' : 'Nova Conta'}</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-black hover:text-rose-600">
-                <i className="fas fa-times text-2xl"></i>
+          <div className="modal-panel bg-white w-full max-w-md rounded-3xl shadow-2xl relative overflow-hidden border-2 border-black animate-in zoom-in duration-200">
+            <div className="modal-header p-6 border-b-2 border-slate-100 flex justify-between items-center">
+              <h2 id="account-title" className="text-xl font-black text-black uppercase">{editId ? 'Editar Conta' : 'Nova Conta'}</h2>
+              <button aria-label="Fechar conta" onClick={() => setIsModalOpen(false)} className="icon-button text-black hover:text-rose-600">
+                <i aria-hidden="true" className="fas fa-times text-2xl"></i>
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-6">
+            <form onSubmit={handleSave} className="modal-scroll p-6 space-y-6">
               <div className="space-y-1">
                 <label className="text-xs font-black text-black uppercase ml-1">Nome da Conta</label>
                 <input 
@@ -122,7 +124,7 @@ const AccountManager: React.FC<AccountManagerProps> = ({ accounts, onUpdateAccou
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-black font-black">R$</span>
                   <input 
-                    type="number" 
+                    inputMode="decimal" type="number" 
                     step="0.01"
                     required
                     className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none text-black font-black"
@@ -148,13 +150,13 @@ const AccountManager: React.FC<AccountManagerProps> = ({ accounts, onUpdateAccou
 
               <div className="space-y-1">
                 <label className="text-xs font-black text-black uppercase ml-1">Cor do Card</label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-3">
                   {['bg-blue-600', 'bg-emerald-600', 'bg-purple-600', 'bg-rose-600', 'bg-amber-600', 'bg-slate-800', 'bg-cyan-600', 'bg-indigo-600', 'bg-pink-500', 'bg-teal-600', 'bg-orange-600', 'bg-lime-600'].map(color => (
                     <button
-                      key={color}
+                      aria-label={`Cor ${color}`} aria-pressed={formData.color === color} key={color}
                       type="button"
                       onClick={() => setFormData({...formData, color})}
-                      className={`w-10 h-10 rounded-full ${color} border-4 transition-all ${formData.color === color ? 'border-black scale-110' : 'border-transparent'}`}
+                      className={`w-11 h-11 shrink-0 rounded-full ${color} border-4 transition-all ${formData.color === color ? 'border-black scale-110' : 'border-transparent'}`}
                     />
                   ))}
                 </div>

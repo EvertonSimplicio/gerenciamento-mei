@@ -97,7 +97,7 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
         </div>
 
         <div className="relative">
-          <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-black"></i>
+          <i aria-hidden="true" className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-black"></i>
           <input 
             type="text"
             placeholder="Buscar por descrição ou categoria..."
@@ -126,7 +126,7 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-6 py-12 text-center text-black font-black">
-                  <i className="fas fa-receipt text-4xl mb-3 block text-slate-400"></i>
+                  <i aria-hidden="true" className="fas fa-receipt text-4xl mb-3 block text-slate-400"></i>
                   Nenhum lançamento encontrado.
                 </td>
               </tr>
@@ -160,18 +160,18 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
                   <td className="px-4 py-4 whitespace-nowrap text-right">
                     <div className="flex justify-end gap-1">
                       <button 
-                        onClick={() => onEdit(tx)}
+                        aria-label={`Editar ${tx.description}`} onClick={() => onEdit(tx)}
                         className="text-black hover:text-blue-700 transition-colors p-2 hover:bg-blue-50 rounded-lg"
                         title="Editar"
                       >
-                        <i className="fas fa-edit text-sm"></i>
+                        <i aria-hidden="true" className="fas fa-edit text-sm"></i>
                       </button>
                       <button 
-                        onClick={() => onDelete(tx.id)}
+                        aria-label={`Excluir ${tx.description}`} onClick={() => onDelete(tx.id)}
                         className="text-black hover:text-rose-700 transition-colors p-2 hover:bg-rose-50 rounded-lg"
                         title="Excluir"
                       >
-                        <i className="fas fa-trash-alt text-sm"></i>
+                        <i aria-hidden="true" className="fas fa-trash-alt text-sm"></i>
                       </button>
                     </div>
                   </td>
@@ -185,17 +185,17 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
         <div className="md:hidden divide-y-2 divide-slate-50">
           {filtered.length === 0 ? (
             <div className="px-6 py-12 text-center text-black font-black">
-              <i className="fas fa-receipt text-4xl mb-3 block text-slate-400"></i>
+              <i aria-hidden="true" className="fas fa-receipt text-4xl mb-3 block text-slate-400"></i>
               Nenhum lançamento encontrado.
             </div>
           ) : (
             filtered.map((tx) => (
               <div key={tx.id} className="p-4 active:bg-slate-50 transition-colors">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="flex flex-col">
+                <div className="flex flex-wrap gap-2 justify-between items-start mb-2">
+                  <div className="flex flex-col min-w-0 max-w-full">
                     <span className="text-[10px] font-black text-slate-400 uppercase">{normalizeDate(tx.date) ? new Date(tx.date).toLocaleDateString('pt-BR') : 'Data inválida'}</span>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-sm font-black text-black">{tx.description}</span>
+                      <span className="text-sm font-black text-black break-all">{tx.description}</span>
                       {tx.hasInvoice && (
                         <span className="bg-blue-100 text-blue-700 text-[8px] px-1 py-0.5 rounded border border-blue-200">NF</span>
                       )}
@@ -206,28 +206,28 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
                   </span>
                 </div>
                 
-                <div className="flex justify-between items-center mt-3">
-                  <div className="flex gap-2">
-                    <span className="px-2 py-0.5 text-[9px] font-black rounded bg-slate-100 text-slate-600 border border-slate-200 uppercase tracking-tighter">
+                <div className="flex flex-wrap gap-3 justify-between items-center mt-3">
+                  <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
+                    <span className="break-all px-2 py-0.5 text-xs font-black rounded bg-slate-100 text-slate-600 border border-slate-200 uppercase tracking-tighter">
                       {tx.category}
                     </span>
-                    <span className="px-2 py-0.5 text-[9px] font-black rounded bg-blue-50 text-blue-600 border border-blue-100 uppercase tracking-tighter">
+                    <span className="break-all px-2 py-0.5 text-xs font-black rounded bg-blue-50 text-blue-600 border border-blue-100 uppercase tracking-tighter">
                       {getAccountName(tx.accountId)}
                     </span>
                   </div>
                   
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
                     <button 
-                      onClick={() => onEdit(tx)}
-                      className="w-8 h-8 flex items-center justify-center bg-slate-100 text-black rounded-lg"
+                      aria-label={`Editar ${tx.description}`} onClick={() => onEdit(tx)}
+                      className="w-11 h-11 shrink-0 flex items-center justify-center bg-slate-100 text-black rounded-lg"
                     >
-                      <i className="fas fa-edit text-xs"></i>
+                      <i aria-hidden="true" className="fas fa-edit text-xs"></i>
                     </button>
                     <button 
-                      onClick={() => onDelete(tx.id)}
-                      className="w-8 h-8 flex items-center justify-center bg-slate-100 text-rose-600 rounded-lg"
+                      aria-label={`Excluir ${tx.description}`} onClick={() => onDelete(tx.id)}
+                      className="w-11 h-11 shrink-0 flex items-center justify-center bg-slate-100 text-rose-600 rounded-lg"
                     >
-                      <i className="fas fa-trash-alt text-xs"></i>
+                      <i aria-hidden="true" className="fas fa-trash-alt text-xs"></i>
                     </button>
                   </div>
                 </div>

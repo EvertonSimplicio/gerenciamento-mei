@@ -1,7 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
-import { User, Transaction, Account, TransactionType } from './types';
-import { CATEGORIES as DEFAULT_CATEGORIES, INITIAL_ACCOUNTS, INITIAL_TRANSACTIONS } from './constants';
+import React, { useState, useEffect, useMemo } from 'react';
+import { User, Transaction, Account, TransactionType, Company } from './types';
+import { CATEGORIES as DEFAULT_CATEGORIES } from './constants';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import TransactionList from './components/TransactionList';
@@ -11,12 +11,19 @@ import AddTransactionModal from './components/AddTransactionModal';
 import MeiReport from './components/MeiReport';
 import Settings from './components/Settings';
 import NotesModal from './components/NotesModal';
-import { supabase } from './lib/supabase';
-import { supabaseService } from './lib/supabaseService';
+import { localAuth } from './lib/localApi';
+import { createCompanyService } from './lib/localService';
+import Companies, { companyLabel } from './components/Companies';
 
-const App: React.FC = () => {
+interface Props {
+  userId:string; companyId:string; companies:Company[];
+  view:'dashboard'|'transactions'|'accounts'|'reports'|'settings'; setView:(v:Props['view'])=>void;
+  onSelectCompany:(id:string)=>void; onCompanyCreated:(c:Company)=>void; onCompanySaved:(u:User)=>void;
+}
+const App: React.FC<Props> = ({userId,companyId,companies,view,setView,onSelectCompany,onCompanyCreated,onCompanySaved}) => {
+  const localService = useMemo(()=>createCompanyService(companyId),[companyId]);
   const [user, setUser] = useState<User | null>(null);
-  const [view, setView] = useState<'dashboard' | 'transactions' | 'accounts' | 'reports' | 'settings'>('dashboard');
+
   const [loading, setLoading] = useState(true);
   const [errorState, setErrorState] = useState<string | null>(null);
   
@@ -29,75 +36,17 @@ const App: React.FC = () => {
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
   const [notes, setNotes] = useState('');
 
-  // Monitor Auth State
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        loadProfile(session.user.id);
-      } else {
-        setLoading(false);
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        loadProfile(session.user.id);
-      } else {
-        setUser(null);
-        setLoading(false);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const loadProfile = async (userId: string) => {
-    setLoading(true);
-    try {
-      let profile = await supabaseService.getUser(userId);
-
-      if (!profile) {
-        console.log("No profile found, creating one for:", userId);
-        const { data: authUser } = await supabase.auth.getUser();
-        profile = {
-          id: userId,
-          name: authUser?.user?.user_metadata?.name || 'Empreendedor',
-          email: authUser?.user?.email || '',
-          meiName: 'Minha MEI Digital',
-          cnpj: '00.000.000/0001-00'
-        };
-        await supabaseService.saveUser(profile);
-
-        for (const acc of INITIAL_ACCOUNTS) {
-          const uniqueAccId = `${userId}_${acc.id}`;
-          await supabaseService.saveAccount({ ...acc, id: uniqueAccId, userId });
-
-          const txsForAcc = INITIAL_TRANSACTIONS.filter(tx => tx.accountId === acc.id);
-          for (const tx of txsForAcc) {
-            const uniqueTxId = Math.random().toString(36).substr(2, 9);
-            await supabaseService.saveTransaction({ ...tx, id: uniqueTxId, accountId: uniqueAccId, userId });
-          }
-        }
-      }
-
-      setUser(profile);
-      if (profile.categories) {
-        setCategories(profile.categories);
-      }
-    } catch (err: any) {
-      console.error("Erro ao carregar perfil:", err);
-      let errorMessage = err.message;
-      try {
-        const parsed = JSON.parse(err.message);
-        if (parsed.error) errorMessage = parsed.error;
-      } catch (e) {
-        // Not JSON
-      }
-      setErrorState(`Erro: ${errorMessage}`);
-    } finally {
-      setLoading(false);
-    }
-  };
+    let disposed=false;
+    Promise.all([localService.getUser(userId),localService.getAccounts(userId),localService.getTransactions(userId),localService.getNotes(userId)])
+      .then(([profile,accs,txs,note])=>{
+        if(disposed)return;
+        setUser(profile);setCategories(profile.categories || DEFAULT_CATEGORIES);
+        setAccounts(accs);setTransactions(txs);setNotes(note);
+      }).catch(e=>{if(!disposed)setErrorState(e.message);})
+      .finally(()=>{if(!disposed)setLoading(false);});
+    return ()=>{disposed=true;};
+  },[localService,userId]);
 
   // Monitor Data (Transactions & Accounts)
   useEffect(() => {
@@ -107,11 +56,11 @@ const App: React.FC = () => {
       return;
     }
 
-    const unsubTxs = supabaseService.subscribeToTransactions(user.id, (txs) => {
+    const unsubTxs = localService.subscribeToTransactions(user.id, (txs) => {
       setTransactions(txs.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
     });
 
-    const unsubAccs = supabaseService.subscribeToAccounts(user.id, (accs) => {
+    const unsubAccs = localService.subscribeToAccounts(user.id, (accs) => {
       setAccounts(accs);
     });
 
@@ -121,24 +70,13 @@ const App: React.FC = () => {
     };
   }, [user]);
 
-  // Load notes from Supabase
-  useEffect(() => {
-    if (!user) {
-      setNotes('');
-      return;
-    }
-    supabaseService.getNotes(user.id).then(setNotes).catch((err) => {
-      console.error("Erro ao carregar anotações:", err);
-    });
-  }, [user]);
-
   const handleLogin = () => {
     // Login is handled by onAuthStateChange, this just satisfies the prop
   };
 
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut();
+      await localAuth.auth.signOut();
       setUser(null);
     } catch (err) {
       console.error("Erro ao sair:", err);
@@ -152,30 +90,18 @@ const App: React.FC = () => {
       categories: updatedUser.categories || categories
     };
     
+    await localService.saveUser(finalUser);
     setUser(finalUser);
-    await supabaseService.saveUser(finalUser);
+    onCompanySaved(finalUser);
   };
 
   const handleSetCategories = async (newCategories: any) => {
-    setCategories(prev => {
-      const resolved = typeof newCategories === 'function' ? newCategories(prev) : newCategories;
-      
-      // Persistir no Firestore após resolver as categorias
-      if (user) {
-        const updatedUser = { 
-          ...user, 
-          categories: resolved 
-        };
-        
-        supabaseService.saveUser(updatedUser).then(() => {
-          setUser(updatedUser);
-        }).catch(err => {
-          console.error("Erro ao salvar categorias:", err);
-        });
-      }
-      
-      return resolved;
-    });
+    if(!user)return;
+    const resolved = typeof newCategories === 'function' ? newCategories(categories) : newCategories;
+    try {
+      const updatedUser = {...user,categories:resolved};
+      await localService.saveUser(updatedUser);setCategories(resolved);setUser(updatedUser);
+    }catch(e:any){alert('Não foi possível salvar as categorias: '+e.message);}
   };
 
   const addTransaction = async (newTx: Omit<Transaction, 'id'>) => {
@@ -184,14 +110,7 @@ const App: React.FC = () => {
       const id = Math.random().toString(36).substr(2, 9);
       const tx = { ...newTx, id, userId: user.id } as Transaction;
       
-      await supabaseService.saveTransaction(tx);
-      
-      // Update account balance
-      const acc = accounts.find(a => a.id === tx.accountId);
-      if (acc) {
-        const change = tx.type === TransactionType.INCOME ? tx.amount : -tx.amount;
-        await supabaseService.saveAccount({ ...acc, balance: acc.balance + change });
-      }
+      await localService.saveTransaction(tx);
       
       setIsAddModalOpen(false);
     } catch (error: any) {
@@ -208,30 +127,7 @@ const App: React.FC = () => {
 
       const finalTx = { ...oldTx, ...updatedTx } as Transaction;
 
-      await supabaseService.saveTransaction(finalTx);
-
-      // Handle balance changes if account or amount changed
-      if (oldTx.accountId === finalTx.accountId) {
-        const acc = accounts.find(a => a.id === finalTx.accountId);
-        if (acc) {
-          const oldChange = oldTx.type === TransactionType.INCOME ? oldTx.amount : -oldTx.amount;
-          const newChange = finalTx.type === TransactionType.INCOME ? finalTx.amount : -finalTx.amount;
-          const netChange = newChange - oldChange;
-          await supabaseService.saveAccount({ ...acc, balance: acc.balance + netChange });
-        }
-      } else {
-        // Different accounts
-        const oldAcc = accounts.find(a => a.id === oldTx.accountId);
-        if (oldAcc) {
-          const revertChange = oldTx.type === TransactionType.INCOME ? -oldTx.amount : oldTx.amount;
-          await supabaseService.saveAccount({ ...oldAcc, balance: oldAcc.balance + revertChange });
-        }
-        const newAcc = accounts.find(a => a.id === finalTx.accountId);
-        if (newAcc) {
-          const applyChange = finalTx.type === TransactionType.INCOME ? finalTx.amount : -finalTx.amount;
-          await supabaseService.saveAccount({ ...newAcc, balance: newAcc.balance + applyChange });
-        }
-      }
+      await localService.saveTransaction(finalTx);
 
       setTransactionToEdit(null);
     } catch (error: any) {
@@ -249,15 +145,10 @@ const App: React.FC = () => {
     if (!confirmed) return;
 
     try {
-      await supabaseService.deleteTransaction(id);
+      await localService.deleteTransaction(id);
       
       setTransactions(prev => prev.filter(t => t.id !== id));
       
-      const acc = accounts.find(a => a.id === tx.accountId);
-      if (acc) {
-        const revert = tx.type === TransactionType.INCOME ? -tx.amount : tx.amount;
-        await supabaseService.saveAccount({ ...acc, balance: acc.balance + revert });
-      }
     } catch (error: any) {
       console.error("Erro ao excluir lançamento:", error);
       alert("Erro ao excluir o lançamento: " + error.message);
@@ -266,7 +157,7 @@ const App: React.FC = () => {
 
   const updateAccount = async (updatedAcc: Account) => {
     try {
-      await supabaseService.saveAccount(updatedAcc);
+      await localService.saveAccount(updatedAcc);
     } catch (error: any) {
       console.error("Erro ao atualizar conta:", error);
       alert("Erro ao atualizar a conta: " + error.message);
@@ -281,7 +172,7 @@ const App: React.FC = () => {
         id: Date.now().toString(),
         userId: user.id
       };
-      await supabaseService.saveAccount(accToSave);
+      await localService.saveAccount(accToSave);
     } catch (error: any) {
       console.error("Erro ao adicionar conta:", error);
       alert("Erro ao adicionar a conta: " + error.message);
@@ -292,7 +183,7 @@ const App: React.FC = () => {
     setNotes(newNotes);
     if (user) {
       try {
-        await supabaseService.saveNotes(user.id, newNotes);
+        await localService.saveNotes(user.id, newNotes);
       } catch (error: any) {
         console.error("Erro ao salvar anotações:", error);
         alert("Erro ao salvar anotações: " + error.message);
@@ -307,7 +198,6 @@ const App: React.FC = () => {
     if (!user) return;
     
     try {
-      let currentAccounts = [...accounts];
       let newCount = 0;
       let skippedCount = 0;
 
@@ -324,17 +214,10 @@ const App: React.FC = () => {
           skippedCount++;
         } else {
           const txToSave = { ...tx, id: deterministicId, userId: user.id };
-          await supabaseService.saveTransaction(txToSave);
+          await localService.saveTransaction(txToSave);
           newCount++;
 
-          const accIndex = currentAccounts.findIndex(a => a.id === tx.accountId);
-          if (accIndex !== -1) {
-            const acc = currentAccounts[accIndex];
-            const adjust = tx.type === TransactionType.INCOME ? tx.amount : -tx.amount;
-            const updatedAcc = { ...acc, balance: acc.balance + adjust };
-            currentAccounts[accIndex] = updatedAcc;
-            await supabaseService.saveAccount(updatedAcc);
-          }
+
         }
 
         if (progressCallback) {
@@ -356,12 +239,12 @@ const App: React.FC = () => {
   const resetUserData = async () => {
     if (!user) return;
 
-    const confirmed = window.confirm('Tem certeza que deseja zerar seus dados? Esta ação apagará todas as contas e lançamentos do seu usuário.');
+    const confirmed = window.confirm(`Tem certeza que deseja zerar as contas e lançamentos de ${user.meiName}? As outras empresas não serão alteradas.`);
     if (!confirmed) return;
 
     try {
-      await supabaseService.deleteTransactionsByUser(user.id);
-      await supabaseService.deleteAccountsByUser(user.id);
+      await localService.deleteTransactionsByUser(user.id);
+      await localService.deleteAccountsByUser(user.id);
       setTransactions([]);
       setAccounts([]);
       alert('Dados zerados com sucesso.');
@@ -386,7 +269,7 @@ const App: React.FC = () => {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
         <div className="bg-white rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl text-center">
-          <i className="fas fa-exclamation-triangle text-rose-500 text-6xl mb-6"></i>
+          <i aria-hidden="true" className="fas fa-exclamation-triangle text-rose-500 text-6xl mb-6"></i>
           <h2 className="text-2xl font-black text-black mb-4 uppercase">Ops! Algo deu errado</h2>
           <p className="text-slate-600 mb-8 font-bold">{errorState}</p>
           <button 
@@ -412,9 +295,17 @@ const App: React.FC = () => {
         onLogout={handleLogout} 
         userName={user.meiName}
         onOpenNotes={() => setIsNotesModalOpen(true)}
-      />
+      >
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 items-center pb-3 no-print">
+          <label htmlFor="active-company" className="text-xs font-bold text-slate-600">Empresa selecionada</label>
+          <button className="px-2 py-3 text-blue-700 font-bold text-sm" onClick={()=>setView('settings')}>Minhas empresas</button>
+            <select id="active-company" aria-label="Empresa selecionada" value={companyId} onChange={e=>onSelectCompany(e.target.value)} className="col-span-2 block w-full min-w-0 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 bg-slate-50">
+              {companies.map(c=><option key={c.id} value={c.id}>{companyLabel(c)}</option>)}
+            </select>
+        </div>
+      </Navbar>
 
-      <main className="flex-grow container mx-auto px-4 py-8 pb-24 md:pb-8">
+      <main className="app-content flex-grow container mx-auto px-3 sm:px-4 py-5 sm:py-8">
         {view === 'dashboard' && (
           <Dashboard transactions={transactions} accounts={accounts} user={user} />
         )}
@@ -434,10 +325,10 @@ const App: React.FC = () => {
           />
         )}
         {view === 'reports' && (
-          <MeiReport transactions={transactions} categories={categories} />
+          <MeiReport transactions={transactions} categories={categories} user={user} />
         )}
         {view === 'settings' && (
-          <Settings 
+          <div className="space-y-6"><Companies companies={companies} selectedId={companyId} onSelect={onSelectCompany} onCreated={onCompanyCreated}/><Settings 
             user={user} 
             onUpdate={updateUserSettings} 
             categories={categories} 
@@ -446,15 +337,15 @@ const App: React.FC = () => {
             accounts={accounts}
             onImportTransactions={importTransactions}
             onResetData={resetUserData}
-          />
+          /></div>
         )}
       </main>
 
       <button 
         onClick={() => setIsAddModalOpen(true)}
-        className="fixed bottom-24 right-6 md:bottom-8 md:right-8 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl hover:bg-blue-700 transition-all z-40"
+        aria-label="Novo lançamento" className="add-transaction fixed right-4 xl:right-8 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg flex items-center justify-center text-2xl hover:bg-blue-700 transition-all z-40"
       >
-        <i className="fas fa-plus"></i>
+        <i aria-hidden="true" className="fas fa-plus"></i>
       </button>
 
       {isAddModalOpen && (
@@ -484,25 +375,25 @@ const App: React.FC = () => {
         />
       )}
 
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 px-1 z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
+      <div aria-label="Navegação principal" className="mobile-nav no-print xl:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 px-1 z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
         <button onClick={() => setView('dashboard')} className={`flex flex-col items-center flex-1 py-1 ${view === 'dashboard' ? 'text-blue-600' : 'text-slate-500'}`}>
-          <i className="fas fa-home text-xl"></i>
+          <i aria-hidden="true" className="fas fa-home text-xl"></i>
           <span className="text-[9px] mt-0.5 font-bold">Início</span>
         </button>
         <button onClick={() => setView('transactions')} className={`flex flex-col items-center flex-1 py-1 ${view === 'transactions' ? 'text-blue-600' : 'text-slate-500'}`}>
-          <i className="fas fa-exchange-alt text-xl"></i>
+          <i aria-hidden="true" className="fas fa-exchange-alt text-xl"></i>
           <span className="text-[9px] mt-0.5 font-bold">Extrato</span>
         </button>
         <button onClick={() => setView('reports')} className={`flex flex-col items-center flex-1 py-1 ${view === 'reports' ? 'text-blue-600' : 'text-slate-500'}`}>
-          <i className="fas fa-file-invoice-dollar text-xl"></i>
+          <i aria-hidden="true" className="fas fa-file-invoice-dollar text-xl"></i>
           <span className="text-[9px] mt-0.5 font-bold">Relatórios</span>
         </button>
         <button onClick={() => setView('accounts')} className={`flex flex-col items-center flex-1 py-1 ${view === 'accounts' ? 'text-blue-600' : 'text-slate-500'}`}>
-          <i className="fas fa-wallet text-xl"></i>
+          <i aria-hidden="true" className="fas fa-wallet text-xl"></i>
           <span className="text-[9px] mt-0.5 font-bold">Contas</span>
         </button>
         <button onClick={() => setView('settings')} className={`flex flex-col items-center flex-1 py-1 ${view === 'settings' ? 'text-blue-600' : 'text-slate-500'}`}>
-          <i className="fas fa-cog text-xl"></i>
+          <i aria-hidden="true" className="fas fa-cog text-xl"></i>
           <span className="text-[9px] mt-0.5 font-bold">Ajustes</span>
         </button>
       </div>

@@ -8,7 +8,8 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   server: {
     port: 3000,
-    host: '0.0.0.0',
+    host: '127.0.0.1',
+    proxy: { '/api': 'http://127.0.0.1:3001' },
   },
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -23,7 +24,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom'],
-          supabase: ['@supabase/supabase-js'],
           charts: ['recharts'],
         }
       }

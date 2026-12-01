@@ -125,7 +125,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
       </header>
 
       {filterType !== 'all' && (
-        <div className="flex gap-4 animate-in fade-in slide-in-from-top-2 duration-300">
+        <div className="flex flex-wrap gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
           {filterType === 'month' && (
             <select 
               value={selectedMonth} 
@@ -150,7 +150,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
           <div className="flex justify-between items-center mb-4">
             <span className="text-black font-black text-[10px] md:text-sm uppercase tracking-wider">Entradas</span>
             <div className="w-8 h-8 bg-emerald-100 text-emerald-800 rounded-lg flex items-center justify-center">
-              <i className="fas fa-arrow-up text-xs"></i>
+              <i aria-hidden="true" className="fas fa-arrow-up text-xs"></i>
             </div>
           </div>
           <p className="text-2xl md:text-3xl font-black text-emerald-700 truncate">
@@ -163,7 +163,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
           <div className="flex justify-between items-center mb-4">
             <span className="text-black font-black text-[10px] md:text-sm uppercase tracking-wider">Saídas</span>
             <div className="w-8 h-8 bg-rose-100 text-rose-800 rounded-lg flex items-center justify-center">
-              <i className="fas fa-arrow-down text-xs"></i>
+              <i aria-hidden="true" className="fas fa-arrow-down text-xs"></i>
             </div>
           </div>
           <p className="text-2xl md:text-3xl font-black text-rose-700 truncate">
@@ -176,7 +176,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
           <div className="flex justify-between items-center mb-4">
             <span className="text-black font-black text-[10px] md:text-sm uppercase tracking-wider">Saldos</span>
             <div className="w-8 h-8 bg-blue-100 text-blue-800 rounded-lg flex items-center justify-center">
-              <i className="fas fa-wallet text-xs"></i>
+              <i aria-hidden="true" className="fas fa-wallet text-xs"></i>
             </div>
           </div>
           <p className="text-2xl md:text-3xl font-black text-black truncate">
@@ -211,7 +211,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
             <h3 className="text-lg font-black text-black mb-1 uppercase tracking-tight">Status Limite MEI {selectedYear}</h3>
             <p className="text-black font-bold text-sm mb-6">Faturamento acumulado no ano.</p>
             
-            <div className="flex justify-between mb-3">
+            <div className="flex flex-wrap gap-2 justify-between mb-3">
               <span className="text-sm font-black text-blue-700">
                 {currentYearFaturamento.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
               </span>
@@ -227,7 +227,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
             
             <div className="mt-6 p-5 bg-blue-50 rounded-2xl text-black text-sm border-2 border-blue-200">
               <div className="flex items-start space-x-3">
-                <i className="fas fa-info-circle mt-1 text-blue-700"></i>
+                <i aria-hidden="true" className="fas fa-info-circle mt-1 text-blue-700"></i>
                 <div className="font-black">
                   Você utilizou {meiProgress.toFixed(1)}% do limite. 
                   <p className="mt-1 font-bold opacity-90">Restam {(meiLimit - currentYearFaturamento).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} para o limite anual.</p>
@@ -240,10 +240,10 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
              <h4 className="text-sm font-black text-black uppercase tracking-widest mb-4">Saldos Bancários</h4>
              <div className="space-y-4">
                {accounts.map(acc => (
-                 <div key={acc.id} className="flex justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200">
+                 <div key={acc.id} className="flex flex-wrap gap-2 justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200">
                    <div className="flex items-center space-x-3">
                      <div className={`w-4 h-4 rounded-full ${acc.color} shadow-sm`}></div>
-                     <span className="text-sm font-black text-black">{acc.name}</span>
+                     <span className="text-sm font-black text-black break-all">{acc.name}</span>
                    </div>
                    <span className="text-sm font-black text-black">{acc.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
                  </div>

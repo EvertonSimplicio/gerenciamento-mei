@@ -1,3 +1,4 @@
+import ChangePassword from './ChangePassword';
 
 import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -45,7 +46,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
       setTimeout(() => setShowToast(false), 3000);
     } catch (error) {
       console.error("Erro ao salvar:", error);
-      alert("Erro ao salvar as configurações. Verifique sua conexão.");
+      alert(error instanceof Error ? error.message : "Erro ao salvar as configurações.");
     } finally {
       setLoading(false);
     }
@@ -130,7 +131,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `lancamentos_mei_${new Date().toISOString().split('T')[0]}.xlsx`;
+      link.download = `lancamentos_${user.cnpj || user.companyId || 'mei'}_${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -177,7 +178,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `lancamentos_mei_${new Date().toISOString().split('T')[0]}.xlsx`;
+    link.download = `lancamentos_${user.cnpj || user.companyId || 'mei'}_${new Date().toISOString().split('T')[0]}.xlsx`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -331,7 +332,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
     reader.readAsArrayBuffer(file);
   };
   return (
-    <div className="max-w-4xl mx-auto space-y-10 pb-12">
+    <div className="settings-page max-w-4xl mx-auto space-y-10 pb-12">
       <header>
         <h1 className="text-3xl font-black text-black uppercase tracking-tighter">Configurações do Sistema</h1>
         <p className="text-black font-bold">Personalize os dados da sua empresa e categorias de fluxo.</p>
@@ -340,7 +341,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
       {/* Dados da Empresa */}
       <section className="bg-white rounded-3xl shadow-sm border-2 border-black overflow-hidden">
         <div className="bg-slate-900 text-white px-8 py-4 flex items-center gap-3">
-          <i className="fas fa-building"></i>
+          <i aria-hidden="true" className="fas fa-building"></i>
           <h2 className="font-black uppercase text-sm tracking-widest">Dados da Empresa</h2>
         </div>
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
@@ -412,7 +413,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
       {/* Categorias */}
       <section className="bg-white rounded-3xl shadow-sm border-2 border-black overflow-hidden">
         <div className="bg-slate-900 text-white px-8 py-4 flex items-center gap-3">
-          <i className="fas fa-tags"></i>
+          <i aria-hidden="true" className="fas fa-tags"></i>
           <h2 className="font-black uppercase text-sm tracking-widest">Categorias de Lançamentos</h2>
         </div>
         
@@ -451,17 +452,17 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
             {/* Coluna Entradas */}
             <div className="space-y-4">
               <h3 className="text-sm font-black text-emerald-700 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-arrow-up"></i> Categorias de Entrada
+                <i aria-hidden="true" className="fas fa-arrow-up"></i> Categorias de Entrada
               </h3>
               <div className="flex flex-wrap gap-2">
                 {categories.INCOME.map(cat => (
-                  <div key={cat} className="group bg-emerald-50 border-2 border-emerald-200 px-4 py-2 rounded-xl flex items-center gap-3">
+                  <div key={cat} className="max-w-full break-words group bg-emerald-50 border-2 border-emerald-200 px-4 py-2 rounded-xl flex items-center gap-3">
                     <span className="text-sm font-black text-emerald-900">{cat}</span>
                     <button 
                       onClick={() => removeCategory(TransactionType.INCOME, cat)}
-                      className="text-emerald-300 hover:text-rose-600 transition-colors"
+                      aria-label={`Excluir categoria ${cat}`} className="icon-button text-emerald-700 hover:text-rose-600 transition-colors"
                     >
-                      <i className="fas fa-times-circle"></i>
+                      <i aria-hidden="true" className="fas fa-times-circle"></i>
                     </button>
                   </div>
                 ))}
@@ -471,17 +472,17 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
             {/* Coluna Saídas */}
             <div className="space-y-4">
               <h3 className="text-sm font-black text-rose-700 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-arrow-down"></i> Categorias de Saída
+                <i aria-hidden="true" className="fas fa-arrow-down"></i> Categorias de Saída
               </h3>
               <div className="flex flex-wrap gap-2">
                 {categories.EXPENSE.map(cat => (
-                  <div key={cat} className="group bg-rose-50 border-2 border-rose-200 px-4 py-2 rounded-xl flex items-center gap-3">
+                  <div key={cat} className="max-w-full break-words group bg-rose-50 border-2 border-rose-200 px-4 py-2 rounded-xl flex items-center gap-3">
                     <span className="text-sm font-black text-rose-900">{cat}</span>
                     <button 
                       onClick={() => removeCategory(TransactionType.EXPENSE, cat)}
-                      className="text-rose-300 hover:text-rose-600 transition-colors"
+                      aria-label={`Excluir categoria ${cat}`} className="icon-button text-rose-700 hover:text-rose-600 transition-colors"
                     >
-                      <i className="fas fa-times-circle"></i>
+                      <i aria-hidden="true" className="fas fa-times-circle"></i>
                     </button>
                   </div>
                 ))}
@@ -494,17 +495,17 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
       {/* Gerenciamento de Dados */}
       <section className="bg-white rounded-3xl shadow-sm border-2 border-black overflow-hidden">
         <div className="bg-slate-900 text-white px-8 py-4 flex items-center gap-3">
-          <i className="fas fa-database"></i>
+          <i aria-hidden="true" className="fas fa-database"></i>
           <h2 className="font-black uppercase text-sm tracking-widest">Gerenciamento de Dados</h2>
         </div>
         <div className="p-8 space-y-6">
-          <p className="text-black font-bold">Faça backup dos seus lançamentos ou importe um histórico antigo no formato Excel (.xlsx ou .xls).</p>
+          <p className="text-black font-bold">Exporte ou importe os lançamentos somente da empresa selecionada. O backup completo do banco inclui todas as empresas.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <button 
               onClick={handleExport}
               className="py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-blue-700 transition-all shadow-xl flex items-center justify-center gap-2"
             >
-              <i className="fas fa-file-excel"></i> Exportar Excel
+              <i aria-hidden="true" className="fas fa-file-excel"></i> Exportar Excel
             </button>
             
             <button 
@@ -512,12 +513,12 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
               disabled={importLoading || resetLoading}
               className="py-4 bg-emerald-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-emerald-700 transition-all shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <i className={`fas ${importLoading ? 'fa-spinner fa-spin' : 'fa-file-excel'}`}></i> {importLoading ? 'Importando...' : 'Importar Excel'}
+              <i aria-hidden="true" className={`fas ${importLoading ? 'fa-spinner fa-spin' : 'fa-file-excel'}`}></i> {importLoading ? 'Importando...' : 'Importar Excel'}
             </button>
             
             <button 
               onClick={async () => {
-                const confirmed = window.confirm('Tem certeza que deseja zerar todos os lançamentos e contas do seu usuário? Esta ação não pode ser desfeita.');
+                const confirmed = window.confirm('Tem certeza que deseja zerar todos os lançamentos e contas da empresa selecionada? Esta ação não pode ser desfeita.');
                 if (!confirmed) return;
                 setResetLoading(true);
                 try {
@@ -529,7 +530,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
               disabled={importLoading || resetLoading}
               className="py-4 bg-rose-600 text-white rounded-2xl font-black uppercase tracking-widest text-sm hover:bg-rose-700 transition-all shadow-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <i className={`fas ${resetLoading ? 'fa-spinner fa-spin' : 'fa-trash-alt'}`}></i> {resetLoading ? 'Zerando...' : 'Zerar dados'}
+              <i aria-hidden="true" className={`fas ${resetLoading ? 'fa-spinner fa-spin' : 'fa-trash-alt'}`}></i> {resetLoading ? 'Zerando...' : 'Zerar dados'}
             </button>
             <input 
               type="file" 
@@ -557,22 +558,24 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
         </div>
       </section>
 
+      <ChangePassword />
+
       {/* Portal para o Botão de Salvar no Topo */}
       {document.getElementById('navbar-extra-action') && createPortal(
         <button 
           onClick={handleSubmit}
           disabled={loading}
-          className="ml-4 bg-blue-600 text-white p-2.5 px-4 rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-blue-700 transition-all shadow-lg flex items-center gap-2 disabled:opacity-50"
+          aria-label="Salvar configurações" className="icon-button ml-1 bg-blue-600 text-white p-2.5 px-4 rounded-xl font-black uppercase tracking-widest text-[10px] hover:bg-blue-700 transition-all shadow-lg flex items-center gap-2 disabled:opacity-50"
         >
-          <i className={`fas ${loading ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>
+          <i aria-hidden="true" className={`fas ${loading ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>
           <span className="hidden xs:inline">{loading ? '...' : 'SALVAR'}</span>
         </button>,
         document.getElementById('navbar-extra-action')!
       )}
 
       {showToast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-6 py-3 rounded-2xl font-black shadow-2xl animate-in fade-in slide-in-from-bottom-4 z-50">
-          <i className="fas fa-check-circle mr-2"></i> DADOS SALVOS COM SUCESSO!
+        <div className="w-[calc(100%-2rem)] max-w-sm text-center fixed bottom-24 left-1/2 -translate-x-1/2 bg-emerald-600 text-white px-6 py-3 rounded-2xl font-black shadow-2xl animate-in fade-in slide-in-from-bottom-4 z-50">
+          <i aria-hidden="true" className="fas fa-check-circle mr-2"></i> DADOS SALVOS COM SUCESSO!
         </div>
       )}
     </div>

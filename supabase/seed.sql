@@ -1,0 +1,1 @@
+-- Banco local inicialmente vazio.

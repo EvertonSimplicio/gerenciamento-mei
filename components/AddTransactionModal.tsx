@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { useModalLayout } from '../lib/useModalLayout';
 import { TransactionType, Account, Transaction } from '../types';
 
 interface AddTransactionModalProps {
@@ -18,6 +19,8 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
   const [accountId, setAccountId] = useState(initialData?.accountId || accounts[0]?.id || '');
   const [date, setDate] = useState(initialData?.date || new Date().toISOString().split('T')[0]);
   const [hasInvoice, setHasInvoice] = useState(initialData?.hasInvoice || false);
+
+  const modalRef = useModalLayout(onClose);
 
   // Atualiza a categoria selecionada se o tipo mudar
   useEffect(() => {
@@ -48,18 +51,18 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="transaction-title" tabIndex={-1} className="modal-layer z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md" onClick={onClose}></div>
       
-      <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-300 border-2 border-black max-h-[90vh] flex flex-col">
-        <div className="p-6 border-b-2 border-slate-100 flex justify-between items-center shrink-0">
-          <h2 className="text-xl font-black text-black uppercase">{initialData ? 'Editar Lançamento' : 'Novo Lançamento'}</h2>
-          <button onClick={onClose} className="text-black hover:text-rose-600 transition-colors">
-            <i className="fas fa-times text-2xl"></i>
+      <div className="modal-panel bg-white w-full max-w-md rounded-3xl shadow-2xl relative overflow-hidden animate-in fade-in zoom-in duration-300 border-2 border-black flex flex-col">
+        <div className="modal-header p-6 border-b-2 border-slate-100 flex justify-between items-center shrink-0">
+          <h2 id="transaction-title" className="text-xl font-black text-black uppercase">{initialData ? 'Editar Lançamento' : 'Novo Lançamento'}</h2>
+          <button aria-label="Fechar lançamento" onClick={onClose} className="icon-button text-black hover:text-rose-600 transition-colors">
+            <i aria-hidden="true" className="fas fa-times text-2xl"></i>
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6 overflow-y-auto custom-scrollbar">
+        <form onSubmit={handleSubmit} className="modal-scroll p-6 space-y-6 overflow-y-auto custom-scrollbar">
           {/* Type Toggle */}
           <div className="flex bg-slate-200 p-1 rounded-2xl">
             <button
@@ -67,14 +70,14 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
               onClick={() => setType(TransactionType.INCOME)}
               className={`flex-1 py-3 rounded-xl font-black text-sm transition-all ${type === TransactionType.INCOME ? 'bg-white text-emerald-800 shadow-md border border-slate-300' : 'text-black'}`}
             >
-              <i className="fas fa-plus-circle mr-2"></i>ENTRADA
+              <i aria-hidden="true" className="fas fa-plus-circle mr-2"></i>ENTRADA
             </button>
             <button
               type="button"
               onClick={() => setType(TransactionType.EXPENSE)}
               className={`flex-1 py-3 rounded-xl font-black text-sm transition-all ${type === TransactionType.EXPENSE ? 'bg-white text-rose-800 shadow-md border border-slate-300' : 'text-black'}`}
             >
-              <i className="fas fa-minus-circle mr-2"></i>SAÍDA
+              <i aria-hidden="true" className="fas fa-minus-circle mr-2"></i>SAÍDA
             </button>
           </div>
 
@@ -83,7 +86,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-black font-black text-xl">R$</span>
               <input 
-                autoFocus
+                aria-label="Valor do lançamento"
                 type="number" 
                 inputMode="decimal"
                 step="0.01"
@@ -108,7 +111,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-black text-black uppercase ml-1">Categoria</label>
               <select 
@@ -124,7 +127,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
             <div className="space-y-1">
               <label className="text-xs font-black text-black uppercase ml-1">Data</label>
               <input 
-                type="date" 
+                aria-label="Data do lançamento" type="date" 
                 required
                 className="w-full px-4 py-4 bg-slate-50 border-2 border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none text-black font-black"
                 value={date}

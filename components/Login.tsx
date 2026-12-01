@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { localAuth } from '../lib/localApi';
 
 interface LoginProps {
   onLogin: () => void;
@@ -23,7 +23,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
     try {
       if (isSignUp) {
-        const { error: signUpError } = await supabase.auth.signUp({
+        const { data, error: signUpError } = await localAuth.auth.signUp({
           email,
           password,
           options: {
@@ -31,9 +31,9 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
           },
         });
         if (signUpError) throw signUpError;
-        alert('Conta criada! Verifique seu email para confirmar o cadastro.');
+        if (data.session) { onLogin(); } else { alert('Conta criada! Verifique seu email para confirmar o cadastro.'); }
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
+        const { error: signInError } = await localAuth.auth.signInWithPassword({
           email,
           password,
         });
@@ -65,7 +65,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #0c1929 50%, #1a2744 75%, #0f172a 100%)' }}>
+    <div className="min-h-dvh flex items-center justify-center p-4 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #0c1929 50%, #1a2744 75%, #0f172a 100%)' }}>
       <style>{`
         @keyframes float {
           0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -162,11 +162,11 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         <div className="text-center mb-8">
           <div className="relative inline-flex items-center justify-center w-28 h-28 rounded-3xl shadow-2xl mb-6 animate-pulse-glow" style={{ background: 'linear-gradient(135deg, #1e3a5f, #2563eb, #0ea5e9)' }}>
             <div className="absolute -top-1 -right-1 bg-emerald-600 p-2.5 rounded-xl shadow-lg animate-float">
-              <i className="fas fa-store text-white text-lg"></i>
+              <i aria-hidden="true" className="fas fa-store text-white text-lg"></i>
             </div>
-            <i className="fas fa-user-tie text-white text-5xl"></i>
+            <i aria-hidden="true" className="fas fa-user-tie text-white text-5xl"></i>
           </div>
-          <h1 className="text-4xl font-black text-white tracking-tight drop-shadow-lg">
+          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight drop-shadow-lg">
             Gerenciamento{' '}
             <span style={{ background: 'linear-gradient(135deg, #38bdf8, #0ea5e9, #0284c7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               Mei
@@ -176,7 +176,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         </div>
 
         <div className="rounded-[2.5rem] p-1 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-          <div className="bg-slate-800/90 backdrop-blur-xl rounded-[2.25rem] p-10 shadow-2xl border border-slate-700/50">
+          <div className="bg-slate-800/90 backdrop-blur-xl rounded-[2.25rem] p-5 sm:p-10 shadow-2xl border border-slate-700/50">
             <div className="gradient-border-bg rounded-2xl p-[2px] mb-8">
               <div className="bg-slate-800 rounded-2xl px-6 py-4">
                 <h2 className="text-2xl font-black text-center uppercase tracking-tight" style={{ background: 'linear-gradient(135deg, #60a5fa, #3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
@@ -191,7 +191,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Nome</label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
-                      <i className="fas fa-user text-sm"></i>
+                      <i aria-hidden="true" className="fas fa-user text-sm"></i>
                     </span>
                     <input
                       type="text"
@@ -209,7 +209,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                 <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Email</label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
-                    <i className="fas fa-envelope text-sm"></i>
+                    <i aria-hidden="true" className="fas fa-envelope text-sm"></i>
                   </span>
                   <input
                     type="email"
@@ -226,23 +226,23 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                 <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Senha</label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
-                    <i className="fas fa-lock text-sm"></i>
+                    <i aria-hidden="true" className="fas fa-lock text-sm"></i>
                   </span>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={8}
                     className="w-full pl-11 pr-12 py-3.5 rounded-xl border-2 border-slate-600 input-focus-color focus:outline-none font-bold text-sm bg-slate-700/50 text-white placeholder-slate-500 transition-all"
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder="Mínimo 8 caracteres"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} className="icon-button absolute right-1 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
                   >
-                    <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
+                    <i aria-hidden="true" className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
                   </button>
                 </div>
               </div>
@@ -265,7 +265,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               {error && (
                 <div className="bg-red-950/50 border border-red-800/50 rounded-xl p-3 text-center">
                   <p className="text-red-400 text-[11px] font-black uppercase">
-                    <i className="fas fa-exclamation-circle mr-1"></i>
+                    <i aria-hidden="true" className="fas fa-exclamation-circle mr-1"></i>
                     {error}
                   </p>
                 </div>
@@ -278,21 +278,20 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">
-                    <i className="fas fa-circle-notch animate-spin"></i>
+                    <i aria-hidden="true" className="fas fa-circle-notch animate-spin"></i>
                     CARREGANDO...
                   </span>
                 ) : isSignUp ? 'CRIAR CONTA' : 'ENTRAR'}
               </button>
             </form>
+            <button type="button" disabled={loading} onClick={() => { setIsSignUp(!isSignUp); setError(null); }} className="block w-full mt-5 text-blue-300 font-bold text-sm">
+              {isSignUp ? 'Já tenho conta — entrar' : 'Primeiro acesso? Criar conta local'}
+            </button>
 
             <div className="mt-6 flex justify-center">
               <div className="h-1 w-16 rounded-full" style={{ background: 'linear-gradient(90deg, #1e40af, #3b82f6, #0ea5e9)' }}></div>
             </div>
 
-            <p className="mt-4 text-center text-slate-500 text-[10px] font-black uppercase tracking-[0.15em]">
-              <i className="fas fa-shield-alt mr-1 text-emerald-500"></i>
-              Acesso Seguro via Supabase
-            </p>
           </div>
         </div>
 
@@ -309,3 +308,4 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 };
 
 export default Login;
+

@@ -2,6 +2,7 @@
 import React from 'react';
 
 interface NavbarProps {
+  children?: React.ReactNode;
   activeView: string;
   setView: (view: any) => void;
   onLogout: () => void;
@@ -9,20 +10,20 @@ interface NavbarProps {
   onOpenNotes: () => void;
 }
 
-const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName, onOpenNotes }) => {
+const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName, onOpenNotes, children }) => {
   return (
     <nav className="bg-white border-b-2 border-slate-200 sticky top-0 z-20 shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center h-20">
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center gap-2 min-w-0">
             <div className="bg-blue-600 text-white p-2.5 rounded-xl shadow-lg shadow-blue-500/20">
-              <i className="fas fa-briefcase text-2xl"></i>
+              <i aria-hidden="true" className="fas fa-briefcase text-2xl"></i>
             </div>
-            <span className="text-2xl font-black text-black tracking-tighter">Gerenciamento <span className="text-blue-600">Mei</span></span>
+            <span className="text-lg sm:text-xl font-black text-black tracking-tighter"><span className="hidden sm:inline">Gerenciamento </span><span className="text-blue-600">Mei</span></span>
             <div id="navbar-extra-action" className="flex items-center"></div>
           </div>
 
-          <div className="hidden md:flex space-x-8">
+          <div className="hidden xl:flex space-x-4">
             <button 
               onClick={() => setView('dashboard')}
               className={`font-black text-sm uppercase tracking-widest transition-all ${activeView === 'dashboard' ? 'text-blue-600 border-b-2 border-blue-600 pb-1' : 'text-black hover:text-blue-600'}`}
@@ -55,23 +56,24 @@ const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName
             </button>
           </div>
 
-          <div className="flex items-center space-x-6">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             <button 
               onClick={onOpenNotes}
-              className="text-black hover:text-blue-600 transition-all hover:scale-110"
+              aria-label="Anotações" className="icon-button text-black hover:text-blue-600 transition-all hover:scale-110"
               title="Anotações"
             >
-              <i className="fas fa-sticky-note text-xl"></i>
+              <i aria-hidden="true" className="fas fa-sticky-note text-xl"></i>
             </button>
             <button 
               onClick={onLogout}
-              className="text-black hover:text-red-700 transition-all hover:scale-110"
+              aria-label="Sair do sistema" className="icon-button text-black hover:text-red-700 transition-all hover:scale-110"
               title="Sair do sistema"
             >
-              <i className="fas fa-sign-out-alt text-xl"></i>
+              <i aria-hidden="true" className="fas fa-sign-out-alt text-xl"></i>
             </button>
           </div>
         </div>
+        {children}
       </div>
     </nav>
   );

@@ -1,0 +1,22 @@
+{
+  "hour": 22,
+  "dailyKeep": 30,
+  "monthlyKeep": 12,
+  "controlDirectory": ".data/backup-controle",
+  "jobs": [
+    {
+      "id": "mei",
+      "source": ".data/mei.sqlite",
+      "destination": "backups/automaticos"
+    },
+    {
+      "id": "mei-icloud",
+      "source": ".data/mei.sqlite",
+      "destination": "%USERPROFILE%/iCloudDrive/PC-Everton/Dev-2026/Meus Apps/Backup do disco D/gerenciamento-mei/backups/automaticos",
+      "latest": "%USERPROFILE%/iCloudDrive/PC-Everton/Dev-2026/Meus Apps/Backup do disco D/gerenciamento-mei/.data/mei.sqlite",
+      "requiredDirectory": "%USERPROFILE%/iCloudDrive",
+      "codeSource": ".",
+      "codeDestination": "%USERPROFILE%/iCloudDrive/PC-Everton/Dev-2026/Meus Apps/Backup do disco D/gerenciamento-mei"
+    }
+  ]
+}
