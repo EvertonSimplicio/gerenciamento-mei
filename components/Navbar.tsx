@@ -16,9 +16,7 @@ const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center h-14 xl:h-20">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="bg-blue-600 text-white w-10 h-10 xl:w-12 xl:h-12 shrink-0 flex items-center justify-center rounded-xl">
-              <i aria-hidden="true" className="fas fa-briefcase text-xl xl:text-2xl"></i>
-            </div>
+            <img src="/icons/mei-login-v3.png" alt="" width={48} height={48} className="w-10 h-10 xl:w-12 xl:h-12 shrink-0 rounded-xl" />
             <span className="text-lg sm:text-xl font-black text-black tracking-tighter"><span className="hidden sm:inline">Gerenciamento </span><span className="text-blue-600">Mei</span></span>
             <div id="navbar-extra-action" className="flex items-center"></div>
           </div>
