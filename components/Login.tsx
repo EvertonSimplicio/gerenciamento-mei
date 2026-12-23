@@ -181,7 +181,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, resetToken, onResetEnd, initialN
 
       <div className="w-full max-w-md z-10 animate-fade-in-up">
         <div className="text-center mb-5 sm:mb-8">
-          <img src="/icons/mei-login-v2.png" alt="" width={112} height={112} className="mx-auto block w-28 h-28 rounded-3xl shadow-2xl mb-4 sm:mb-6 animate-pulse-glow" />
+          <img src="/icons/mei-login-v3.png" alt="" width={112} height={112} className="mx-auto block w-28 h-28 rounded-3xl shadow-2xl mb-4 sm:mb-6 animate-pulse-glow" />
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight drop-shadow-lg">
             Gerenciamento{' '}
             <span style={{ background: 'linear-gradient(135deg, #38bdf8, #0ea5e9, #0284c7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
