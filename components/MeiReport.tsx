@@ -319,17 +319,15 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories, user: s
           </tbody>
         </table>
 
-        <div className="grid grid-cols-2 gap-12 mt-6 items-end">
+        <div className="grid grid-cols-2 gap-x-12 gap-y-1 mt-6 items-end">
           <div className="space-y-1">
             <span className="text-[10px] font-black uppercase">Local e Data:</span>
             <div className="border-b border-black h-6 flex items-end text-[10px] md:text-xs font-bold px-2 italic">
               __________________________, ____ de ________________ de {selectedYear}
             </div>
           </div>
-          <div className="flex flex-col items-center">
-            <div className="w-full border-b border-black mb-1"></div>
-            <span className="text-[9px] md:text-[10px] font-black uppercase text-center">Assinatura do Empresário</span>
-          </div>
+          <div className="border-b border-black"></div>
+          <span className="col-start-2 text-[9px] md:text-[10px] font-black uppercase text-center">Assinatura do Empresário</span>
         </div>
 
         {/* Rodapé atualizado conforme a imagem do usuário */}
