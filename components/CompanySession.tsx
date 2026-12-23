@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { api, localAuth } from '../lib/localApi';
+import { api, localAuth, takeResetToken } from '../lib/localApi';
 import { Company } from '../types';
 import Login from './Login';
 import CompanyApp from '../App';
+
+const initialResetToken = takeResetToken();
 
 export default function CompanySession() {
   const [uid,setUid] = useState('');
@@ -12,6 +14,13 @@ export default function CompanySession() {
   const [error,setError] = useState('');
   const [view,setView] = useState<'dashboard'|'transactions'|'accounts'|'reports'|'settings'>('dashboard');
   const revision = useRef(0);
+  const [loginNotice,setLoginNotice] = useState('');
+  const [resetToken,setResetToken] = useState(initialResetToken);
+  useEffect(()=>{
+    const read=()=>{const token=takeResetToken();if(token)setResetToken(token);};
+    addEventListener('hashchange',read);
+    return ()=>removeEventListener('hashchange',read);
+  },[]);
   useEffect(()=>{
     const load = async (user:any) => {
       const current=++revision.current;setError('');setLoading(true);setCompanies([]);setSelected('');setUid(user?.id || '');
@@ -34,9 +43,10 @@ export default function CompanySession() {
     if(!companies.some(c=>c.id===id))return;
     setSelected(id);try{sessionStorage.setItem('mei-company-'+uid,id);}catch{}
   };
+  if(resetToken)return <Login key={resetToken} resetToken={resetToken} onResetEnd={notice=>{setLoginNotice(notice);setResetToken('');}} onLogin={()=>{}}/>;
   if(error)return <div className="p-8"><p role="alert">{error}</p><button onClick={()=>location.reload()} className="p-3 bg-blue-600 text-white rounded-xl">Tentar novamente</button></div>;
   if(loading)return <p className="p-8" role="status">Carregando suas empresas…</p>;
-  if(!uid)return <Login onLogin={()=>{}}/>;
+  if(!uid)return <Login initialNotice={loginNotice} onLogin={()=>{}}/>;
   return <CompanyApp key={uid+':'+selected} userId={uid} companyId={selected} companies={companies}
     view={view} setView={setView} onSelectCompany={select}
     onCompanySaved={profile=>setCompanies(list=>list.map(c=>c.id===profile.companyId?{...c,meiName:profile.meiName,cnpj:profile.cnpj,razaoSocial:profile.razaoSocial}:c))}

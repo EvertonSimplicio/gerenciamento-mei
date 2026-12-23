@@ -1,10 +1,13 @@
 // API do Gerenciamento MEI no Cloudflare Workers + D1.
 // Mesmas rotas e regras de server/index.mjs (versão local).
+import { scryptSync } from 'node:crypto';
+
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   LIMITE: RateLimit;
   SIGNUP_CODE?: string;
+  EMAIL?: SendEmail;
 }
 type Data = Record<string, any>;
 interface UserRow { id: string; email: string; password_hash: string; profile: string }
@@ -12,6 +15,9 @@ interface CompanyRow { id: string; profile: string; notes: string; cnpj: string 
 
 const COOKIE = '__Host-mei_session';
 const WEEK = 7 * 86400;
+const RESET_MINUTES = 60;
+const RESET_MAX = 5; // links válidos ao mesmo tempo, para ninguém encher a caixa de entrada de outra pessoa
+const SENDER = { email: 'nao-responda@gerenciamentomei.com.br', name: 'Gerenciamento MEI' };
 const MAX_BODY = 1_000_000;
 const ITERATIONS = 100_000; // máximo aceito pelo Workers
 
@@ -35,8 +41,11 @@ async function hashPassword(password: string) {
   return `pbkdf2:${ITERATIONS}:${hex(salt)}:${await derive(password, salt, ITERATIONS)}`;
 }
 const NO_USER = `pbkdf2:${ITERATIONS}:${'0'.repeat(32)}:${'0'.repeat(64)}`;
+const isLegacy = (stored: string) => /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(stored);
 async function verifyPassword(password: string, stored: string) {
   const [kind, iterations, salt, hash] = stored.split(':');
+  // Contas trazidas do banco local usam scrypt ("salt:hash"); viram PBKDF2 no primeiro login.
+  if (isLegacy(stored)) return same(scryptSync(password, kind, 64).toString('hex'), iterations);
   if (kind !== 'pbkdf2') return false;
   return same(await derive(password, unhex(salt), Number(iterations)), hash);
 }
@@ -99,13 +108,78 @@ async function limitAttempts(env: Env, limits: [key: string, max: number][]) {
   if (results.some((result, i) => result.results[0].count > limits[i][1])) blocked();
 }
 
+function validEmail(value: unknown) {
+  const email = text(value).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Informe um e-mail válido.');
+  return email;
+}
+const clientIp = (req: Request) => 'ip:' + (req.headers.get('cf-connecting-ip') || 'local');
+
+// Roda depois da resposta: nem o texto nem o tempo dela revelam se o e-mail tem conta.
+async function sendReset(env: Env, mail: SendEmail, email: string, origin: string) {
+  try {
+    const now = Date.now();
+    const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const hash = await digest(token);
+    const [, created] = await env.DB.batch([
+      env.DB.prepare('DELETE FROM password_resets WHERE expires<=?').bind(now),
+      env.DB.prepare(`INSERT INTO password_resets(token_hash,user_id,expires)
+        SELECT ?1,u.id,?2 FROM users u WHERE u.email=?3 AND (SELECT count(*) FROM password_resets r WHERE r.user_id=u.id)<?4`).bind(hash, now + RESET_MINUTES * 60_000, email, RESET_MAX),
+    ]);
+    if (!created.meta.changes) return;
+    // O token vai depois do "#": essa parte do endereço não é enviada ao servidor nem fica em registros de acesso.
+    const link = `${origin}/#redefinir=${token}`;
+    const notice = `O link vale por ${RESET_MINUTES} minutos e só funciona uma vez. Se você não fez este pedido, ignore este e-mail: sua senha continua a mesma.`;
+    try {
+      await mail.send({
+        to: email, from: SENDER, subject: 'Crie uma nova senha no Gerenciamento MEI',
+        text: `Olá!\n\nRecebemos um pedido para criar uma nova senha no Gerenciamento MEI. Abra este link:\n\n${link}\n\n${notice}\n`,
+        html: `<!doctype html><html lang="pt-BR"><body style="font-family:Arial,sans-serif;color:#0f172a;line-height:1.5"><p>Olá!</p><p>Recebemos um pedido para criar uma nova senha no Gerenciamento MEI.</p><p><a href="${link}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:bold">Criar nova senha</a></p><p>Se o botão não abrir, copie este endereço no navegador:<br>${link}</p><p>${notice}</p></body></html>`,
+      });
+    } catch (error) {
+      await env.DB.prepare('DELETE FROM password_resets WHERE token_hash=?').bind(hash).run();
+      throw error;
+    }
+  } catch (error) {
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    console.error(JSON.stringify({ message: 'Falha ao enviar e-mail de nova senha', code, error: error instanceof Error ? error.message : String(error) }));
+  }
+}
+
+async function forgotPassword(env: Env, ctx: ExecutionContext, req: Request) {
+  if (!env.EMAIL) fail('A recuperação de senha não está disponível.', 503);
+  const email = validEmail((await body(req)).email);
+  await limitAttempts(env, [[clientIp(req), 20], ['recuperar:' + email, 3]]);
+  ctx.waitUntil(sendReset(env, env.EMAIL, email, new URL(req.url).origin));
+  return send({ ok: true });
+}
+
+async function resetPassword(env: Env, req: Request) {
+  const data = await body(req);
+  await limitAttempts(env, [[clientIp(req), 20]]);
+  const invalid = () => fail('Este link venceu ou já foi usado. Peça um novo.', 400);
+  if (typeof data.token !== 'string' || !/^[0-9a-f]{64}$/.test(data.token)) invalid();
+  if (typeof data.password !== 'string' || data.password.length < 8 || data.password.length > 256) fail('Use uma senha entre 8 e 256 caracteres.');
+  const hash = await digest(data.token);
+  const owner = "(SELECT user_id FROM password_resets WHERE token_hash=?1 AND expires>?2)";
+  const now = Date.now();
+  if (!await env.DB.prepare('SELECT 1 FROM password_resets WHERE token_hash=?1 AND expires>?2').bind(hash, now).first()) invalid();
+  // batch é uma transação: com dois usos ao mesmo tempo, só o primeiro troca a senha.
+  const [changed] = await env.DB.batch([
+    env.DB.prepare(`UPDATE users SET password_hash=?3 WHERE id=${owner}`).bind(hash, now, await hashPassword(data.password)),
+    env.DB.prepare(`DELETE FROM sessions WHERE user_id=${owner}`).bind(hash, now),
+    env.DB.prepare(`DELETE FROM password_resets WHERE user_id=${owner}`).bind(hash, now),
+  ]);
+  if (!changed.meta.changes) invalid();
+  return send({ ok: true }, 200, cookie('', 0));
+}
+
 async function authenticate(env: Env, req: Request, route: string) {
   const data = await body(req);
-  const email = text(data.email).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('Informe um e-mail válido.');
+  const email = validEmail(data.email);
   const password = typeof data.password === 'string' ? data.password : '';
   if (password.length < 8 || password.length > 256) fail('A senha deve ter entre 8 e 256 caracteres.');
-  await limitAttempts(env, [['ip:' + (req.headers.get('cf-connecting-ip') || 'local'), 20], ['email:' + email, 10]]);
+  await limitAttempts(env, [[clientIp(req), 20], ['email:' + email, 10]]);
 
   const now = Date.now();
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -131,12 +205,14 @@ async function authenticate(env: Env, req: Request, route: string) {
     // Sem usuário, calcula o hash do mesmo jeito: o tempo de resposta não revela quais e-mails existem.
     const ok = await verifyPassword(password, user?.password_hash || NO_USER);
     if (!user || !ok) fail('E-mail ou senha inválidos.', 401);
-    await env.DB.batch([env.DB.prepare('DELETE FROM sessions WHERE expires<?').bind(now), await session(user.id)]);
+    const statements = [env.DB.prepare('DELETE FROM sessions WHERE expires<?').bind(now), await session(user.id)];
+    if (isLegacy(user.password_hash)) statements.push(env.DB.prepare('UPDATE users SET password_hash=? WHERE id=? AND password_hash=?').bind(await hashPassword(password), user.id, user.password_hash));
+    await env.DB.batch(statements);
   }
   return send({ user: publicUser(user) }, 200, cookie(token, WEEK));
 }
 
-async function handle(req: Request, env: Env): Promise<Response> {
+async function handle(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(req.url);
   const route = url.pathname;
   if (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
@@ -153,11 +229,13 @@ async function handle(req: Request, env: Env): Promise<Response> {
   if (!reading && req.headers.get('content-type')?.split(';')[0] !== 'application/json') fail('Envie JSON.', 415);
   if (route === '/api/health' && method === 'GET') return send({ ok: true });
   if (method === 'POST' && (route === '/api/auth/login' || route === '/api/auth/register')) return authenticate(env, req, route);
+  if (method === 'POST' && route === '/api/auth/forgot') return forgotPassword(env, ctx, req);
+  if (method === 'POST' && route === '/api/auth/reset') return resetPassword(env, req);
 
   const token = (req.headers.get('cookie') || '').split(';').map(s => s.trim()).find(s => s.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1) || '';
   const tokenHash = token ? await digest(token) : '';
   const row = token ? await env.DB.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?').bind(tokenHash, Date.now()).first<UserRow>() : null;
-  if (route === '/api/auth/session' && method === 'GET') return send({ user: row ? publicUser(row) : null, signup: env.SIGNUP_CODE ? 'code' : 'closed' });
+  if (route === '/api/auth/session' && method === 'GET') return send({ user: row ? publicUser(row) : null, signup: env.SIGNUP_CODE ? 'code' : 'closed', recovery: !!env.EMAIL });
   if (!row) fail('Entre na sua conta para continuar.', 401);
   const uid = row.id;
 
@@ -173,6 +251,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
     await env.DB.batch([
       env.DB.prepare('UPDATE users SET password_hash=? WHERE id=?').bind(await hashPassword(data.password), uid),
       env.DB.prepare('DELETE FROM sessions WHERE user_id=? AND token_hash<>?').bind(uid, tokenHash),
+      env.DB.prepare('DELETE FROM password_resets WHERE user_id=?').bind(uid),
     ]);
     return send({ ok: true });
   }
@@ -274,8 +353,8 @@ async function uniqueCnpj(statement: D1PreparedStatement) {
 }
 
 export default {
-  async fetch(req, env) {
-    try { return await handle(req, env); }
+  async fetch(req, env, ctx) {
+    try { return await handle(req, env, ctx); }
     catch (error) {
       if (error instanceof HttpError) return send({ error: error.message }, error.status);
       console.error(JSON.stringify({ message: 'Erro na API', route: new URL(req.url).pathname.split('/').slice(0, 3).join('/'), error: error instanceof Error ? error.message : String(error) }));

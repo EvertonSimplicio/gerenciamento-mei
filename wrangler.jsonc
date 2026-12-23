@@ -3,6 +3,7 @@
   "name": "gerenciamento-mei",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   // Rota sobre o registro DNS que já existe (o do túnel antigo): não apague esse registro, a rota depende dele.
   "routes": [{ "pattern": "gerenciamentomei.com.br/*", "zone_name": "gerenciamentomei.com.br" }],
@@ -20,6 +21,8 @@
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 20, "period": 60 } }
   ],
+  // E-mail de "Esqueci minha senha". Só pode sair deste remetente.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["nao-responda@gerenciamentomei.com.br"] }],
   // SIGNUP_CODE (secret): código exigido para criar conta. Sem ele, o cadastro fica fechado.
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }

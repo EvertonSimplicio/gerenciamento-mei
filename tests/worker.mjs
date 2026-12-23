@@ -3,14 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { build } from 'esbuild';
-import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { hashPassword } from '../server/index.mjs';
+import { Log, LogLevel, Miniflare, convertV4MiniflareOptions } from 'miniflare';
 
 const origin = 'https://mei.example.com';
 const CODE = 'codigo-de-teste';
-async function start(bindings = { SIGNUP_CODE: CODE }) {
-  const { outputFiles } = await build({ entryPoints: ['worker/index.ts'], bundle: true, format: 'esm', target: 'es2022', write: false });
-  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: outputFiles[0].text, compatibilityDate: '2026-12-01', d1Databases: { DB: 'test' }, bindings,
-    ratelimits: { LIMITE: { namespace_id: '1', simple: { limit: 1000, period: 60 } } } }));
+async function start(bindings = { SIGNUP_CODE: CODE }, extra = {}) {
+  const { outputFiles } = await build({ entryPoints: ['worker/index.ts'], bundle: true, format: 'esm', target: 'es2022', write: false, external: ['node:*'] });
+  const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: outputFiles[0].text, compatibilityDate: '2026-12-01', compatibilityFlags: ['nodejs_compat'], d1Databases: { DB: 'test' }, bindings,
+    ...extra, ratelimits: { LIMITE: { namespace_id: '1', simple: { limit: 1000, period: 60 } } } }));
   const db = await mf.getD1Database('DB');
   for (const file of readdirSync('migrations').sort()) {
     const sql = readFileSync('migrations/' + file, 'utf8').replace(/--.*$/gm, '');
@@ -53,6 +54,21 @@ test('cadastro com código, login, sessão, senha e proteção de origem', async
     assert.equal((await request('/companies', 'GET', undefined, u.cookie)).status, 200);
     await db.prepare('UPDATE sessions SET expires=1').run();
     assert.equal((await request('/companies', 'GET', undefined, u.cookie)).status, 401, 'sessão vencida');
+  } finally { await mf.dispose(); }
+});
+
+test('conta trazida do banco local entra com a senha antiga e o hash é convertido', async () => {
+  const { mf, db, request } = await start();
+  try {
+    await db.prepare('INSERT INTO users VALUES(?,?,?,?)').bind('old', 'old@example.com', hashPassword('SenhaAntiga1'), '{"name":"Antigo"}').run();
+    const login = password => request('/auth/login', 'POST', { email: 'old@example.com', password });
+    const hash = async () => (await db.prepare('SELECT password_hash h FROM users').first()).h;
+    assert.equal((await login('SenhaErrada1')).status, 401);
+    assert.doesNotMatch(await hash(), /^pbkdf2/, 'senha errada não converte');
+    assert.equal((await login('SenhaAntiga1')).status, 200);
+    assert.match(await hash(), /^pbkdf2:100000:/);
+    assert.equal((await login('SenhaAntiga1')).status, 200);
+    assert.equal((await login('SenhaErrada1')).status, 401);
   } finally { await mf.dispose(); }
 });
 
@@ -117,5 +133,88 @@ test('saldos atômicos e isolamento entre empresas e usuários', async () => {
     assert.equal((await request('/transactions', 'GET', undefined, cookie, b)).data.length, 0);
     assert.equal((await request('/accounts', 'GET', undefined, cookie, a)).data.length, 2);
     assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results, []);
+  } finally { await mf.dispose(); }
+});
+
+// O Miniflare não entrega e-mails: ele grava o texto em um arquivo e informa o caminho no log.
+class MailLog extends Log {
+  files = [];
+  constructor() { super(LogLevel.INFO); }
+  log(message) { const file = /Text: (.+)/.exec(message)?.[1]; if (file) this.files.push(file.replace(/\x1b\[[0-9;]*m/g, '').trim()); }
+}
+const until = async check => { for (let i = 0; i < 100; i++) { if (await check()) return; await new Promise(r => setTimeout(r, 30)); } assert.fail('tempo esgotado'); };
+const mailer = sender => { const log = new MailLog(); return [log, { log, email: { send_email: [{ name: 'EMAIL', allowed_sender_addresses: [sender] }] } }]; };
+
+test('recuperação de senha por e-mail', async () => {
+  const [log, extra] = mailer('nao-responda@gerenciamentomei.com.br');
+  const { mf, db, request, register } = await start(undefined, extra);
+  try {
+    assert.equal((await request('/auth/session')).data.recovery, true);
+    const old = await register('a@example.com'); await register('b@example.com');
+    const unblock = () => db.prepare('DELETE FROM attempts').run();
+    const resets = async () => (await db.prepare('SELECT * FROM password_resets').all()).results;
+    const forgot = email => request('/auth/forgot', 'POST', { email });
+    const reset = (token, password = 'NovaSenha456!') => request('/auth/reset', 'POST', { token, password });
+    const link = async () => {
+      await unblock(); const n = log.files.length;
+      assert.equal((await forgot('A@example.com')).status, 200);
+      await until(() => log.files.length > n);
+      const mail = readFileSync(log.files.at(-1), 'utf8');
+      return new RegExp(`${origin}/#redefinir=([0-9a-f]{64})\\s`).exec(mail)[1];
+    };
+    const unknown = await forgot('ninguem@example.com');
+    assert.deepEqual([unknown.status, unknown.data], [200, { ok: true }], 'não revela se o e-mail existe');
+    assert.equal((await forgot('invalido')).status, 400);
+
+    const first = await link(), second = await link();
+    assert.equal(log.files.length, 2, 'e-mail sem conta não recebe nada');
+    assert.ok(!JSON.stringify(await resets()).includes(first), 'o token não fica legível no banco');
+    assert.equal((await reset('0'.repeat(64))).status, 400);
+    assert.equal((await reset(first, 'curta')).status, 400);
+    const race = (await Promise.all([reset(first), reset(first, 'OutraSenha789!')])).map(r => r.status).sort();
+    assert.deepEqual(race, [200, 400], 'o link só funciona uma vez');
+    assert.equal((await reset(second)).status, 400, 'os outros links também deixam de valer');
+    assert.equal((await request('/companies', 'GET', undefined, old.cookie)).status, 401, 'derruba as sessões abertas');
+    await unblock();
+    assert.equal((await request('/auth/login', 'POST', { email: 'a@example.com', password: 'Password123!' })).status, 401);
+    assert.equal((await request('/auth/login', 'POST', { email: 'b@example.com', password: 'Password123!' })).status, 200, 'a outra conta não muda');
+
+    const expired = await link();
+    await db.prepare('UPDATE password_resets SET expires=1').run();
+    assert.equal((await reset(expired)).status, 400, 'link vencido');
+    assert.equal((await reset(await link())).status, 200);
+    const user = await request('/auth/login', 'POST', { email: 'a@example.com', password: 'NovaSenha456!' });
+    assert.equal(user.status, 200);
+
+    const pending = await link();
+    assert.equal((await request('/auth/password', 'POST', { currentPassword: 'NovaSenha456!', password: 'Password123!' }, user.cookie)).status, 200);
+    assert.equal((await reset(pending)).status, 400, 'trocar a senha cancela links pendentes');
+
+    await unblock();
+    const statuses = []; for (let i = 0; i < 4; i++) statuses.push((await forgot('a@example.com')).status);
+    assert.deepEqual(statuses, [200, 200, 200, 429]);
+    for (let i = 0; i < 4; i++) { await unblock(); await forgot('a@example.com'); }
+    await until(async () => (await resets()).length === 5);
+    await new Promise(r => setTimeout(r, 300));
+    assert.equal((await resets()).length, 5, 'no máximo cinco links válidos por conta');
+  } finally { await mf.dispose(); }
+});
+
+test('recuperação indisponível sem e-mail configurado e falha de envio sem deixar link', async () => {
+  const plain = await start();
+  try {
+    assert.equal((await plain.request('/auth/session')).data.recovery, false);
+    assert.equal((await plain.request('/auth/forgot', 'POST', { email: 'a@example.com' })).status, 503);
+  } finally { await plain.mf.dispose(); }
+  const [log, extra] = mailer('outro@example.com');
+  const { mf, db, request, register } = await start(undefined, extra);
+  try {
+    await register('a@example.com');
+    await db.prepare('CREATE TABLE seen(n)').run();
+    await db.prepare('CREATE TRIGGER t AFTER DELETE ON password_resets BEGIN INSERT INTO seen VALUES(1); END').run();
+    assert.equal((await request('/auth/forgot', 'POST', { email: 'a@example.com' })).status, 200);
+    await until(async () => (await db.prepare('SELECT count(*) n FROM seen').first()).n === 1);
+    assert.equal((await db.prepare('SELECT count(*) n FROM password_resets').first()).n, 0);
+    assert.equal(log.files.length, 0);
   } finally { await mf.dispose(); }
 });

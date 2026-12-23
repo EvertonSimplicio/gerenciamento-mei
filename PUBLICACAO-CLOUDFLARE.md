@@ -20,7 +20,11 @@ Só cria conta quem tem o código que está em `CODIGO-DE-CADASTRO.txt` (não en
 
 Mudanças no banco: crie um novo arquivo em `migrations/` e rode `npx wrangler d1 migrations apply gerenciamento-mei-db --remote`. Não altere arquivos já aplicados.
 
-Não há recuperação de senha por e-mail. Guarde a senha.
+## Recuperação de senha
+"Esqueci minha senha", na tela de login, envia um link que vale por 60 minutos e só funciona uma vez. O e-mail sai de `nao-responda@gerenciamentomei.com.br` pelo serviço de e-mail da Cloudflare.
+- Uma vez só: `npx wrangler email sending enable gerenciamentomei.com.br`
+- No plano gratuito, a Cloudflare só entrega para e-mails confirmados na sua conta. Para cada pessoa que usa o app: `npx wrangler email routing addresses create EMAIL`, e a pessoa clica no link de confirmação que recebe. Sem isso, o pedido dela não chega. O plano pago envia para qualquer e-mail.
+- Falhas de envio aparecem nos registros do Worker como "Falha ao enviar e-mail de nova senha".
 
 ## Versão
 O rodapé do login mostra a versão e a data em que o app foi gerado. Antes de publicar uma mudança, aumente o número com `npm version patch --no-git-tag-version`.
