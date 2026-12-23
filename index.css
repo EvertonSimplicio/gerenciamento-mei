@@ -46,3 +46,82 @@ button { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+/* Tema escuro. O claro é o padrão e não passa por aqui.
+   Vale só dentro de .app-theme (o login tem visual próprio) e só na tela: a impressão sai sempre clara.
+   A folha do relatório (.print-area) continua branca, como no papel.
+   Ao usar uma cor clara nova nas telas, acrescente a versão escura dela aqui. */
+@media screen {
+  :root[data-theme="dark"]:has(.app-theme) { color-scheme: dark; }
+  :root[data-theme="dark"] body { background-color: #0f172a; color: #f1f5f9; }
+  :root[data-theme="dark"] .app-theme :focus-visible { outline-color: #60a5fa; }
+  :root[data-theme="dark"] .app-theme .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+  :root[data-theme="dark"] .print-area { color-scheme: light; }
+
+  :where(:root[data-theme="dark"] :is(.app-theme, .app-theme *):not(.print-area, .print-area *)) {
+    /* Fundos */
+    &.bg-slate-50 { background-color: #0f172a; }
+    &.bg-white { background-color: #1e293b; }
+    &.bg-slate-100 { background-color: #293548; }
+    &.bg-slate-200 { background-color: #334155; }
+    &.bg-slate-900 { background-color: #0b1120; }
+    &.bg-slate-800 { background-color: #64748b; } /* cor de conta: some no cartão escuro */
+    &.bg-black { background-color: #e2e8f0; color: #0f172a; }
+    &.bg-blue-50 { background-color: #172a4d; }
+    &.bg-blue-100 { background-color: #1e3a6e; }
+    &.bg-emerald-50 { background-color: #0c3530; }
+    &.bg-emerald-100 { background-color: #0f4a40; }
+    &.bg-rose-50 { background-color: #42192a; }
+    &.bg-rose-100 { background-color: #5a1d33; }
+    &.bg-yellow-50 { background-color: #3b2a0c; }
+
+    /* Textos */
+    &.text-black, &.text-slate-900 { color: #f1f5f9; }
+    &.text-slate-700, &.text-slate-600 { color: #cbd5e1; }
+    &.text-slate-500, &.text-slate-400 { color: #94a3b8; }
+    &.text-blue-600, &.text-blue-700, &.text-blue-800 { color: #7ab5ff; }
+    &.text-emerald-700 { color: #34d399; }
+    &.text-emerald-800, &.text-emerald-900 { color: #6ee7b7; }
+    &.text-rose-500, &.text-rose-600, &.text-rose-700 { color: #fb8a9c; }
+    &.text-rose-800, &.text-rose-900 { color: #fda4af; }
+    &.text-red-600, &.text-red-700 { color: #f98b8b; }
+
+    /* Bordas */
+    &.border-black, &.border-slate-300 { border-color: #475569; }
+    &.border-slate-200 { border-color: #40506a; }
+    &.border-slate-100 { border-color: #334155; }
+    &:is(input, li).border { border-color: #475569; } /* sem cor própria, herdariam o branco do texto */
+    &.border-blue-600 { border-color: #7ab5ff; }
+    &.border-blue-100, &.border-blue-200 { border-color: #2b4c86; }
+    &.border-emerald-200 { border-color: #17695a; }
+    &.border-rose-200 { border-color: #7d2b45; }
+    &.border-yellow-300 { border-color: #a16207; }
+    &.border-black[aria-pressed="true"] { border-color: #f8fafc; }
+    &.divide-slate-50 > *, &.divide-slate-100 > * { border-color: #334155; }
+
+    /* Botão liga/desliga, passar o mouse, tocar e campo em uso */
+    &.peer-checked\:bg-blue-600:is(.peer:checked ~ *) { background-color: #2563eb; }
+    &.focus\:border-blue-500:focus { border-color: #3b82f6; }
+    &.active\:bg-slate-50:active { background-color: #293548; }
+    @media (hover: hover) {
+      &.hover\:bg-slate-50:hover, &.hover\:bg-slate-100:hover { background-color: #293548; }
+      &.hover\:bg-slate-200:hover { background-color: #334155; }
+      &.hover\:bg-slate-300:hover { background-color: #475569; }
+      &.hover\:bg-slate-800:hover { background-color: #ffffff; }
+      &.hover\:bg-blue-50:hover { background-color: #1e3a6e; }
+      &.hover\:bg-rose-50:hover { background-color: #5a1d33; }
+      &.hover\:text-blue-600:hover, &.hover\:text-blue-700:hover { color: #7ab5ff; }
+      &.hover\:text-rose-600:hover, &.hover\:text-rose-700:hover, &.hover\:text-red-700:hover { color: #fb8a9c; }
+      &.hover\:text-slate-600:hover { color: #f1f5f9; }
+      &.hover\:border-blue-400:hover { border-color: #60a5fa; }
+    }
+  }
+
+  /* Gráfico (a biblioteca escreve as cores direto nos elementos) */
+  :root[data-theme="dark"] .app-theme {
+    & .recharts-cartesian-axis-tick-value { fill: #e2e8f0; }
+    & .recharts-cartesian-grid line { stroke: #334155; }
+    & .recharts-tooltip-cursor { fill: #293548; }
+    & .recharts-default-tooltip { background-color: #0f172a !important; border-color: #475569 !important; }
+  }
+}

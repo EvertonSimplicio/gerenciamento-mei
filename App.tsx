@@ -267,7 +267,7 @@ const App: React.FC<Props> = ({userId,companyId,companies,view,setView,onSelectC
 
   if (errorState) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
+      <div className="app-theme min-h-screen bg-slate-900 flex items-center justify-center p-6">
         <div className="bg-white rounded-[2.5rem] p-10 max-w-md w-full shadow-2xl text-center">
           <i aria-hidden="true" className="fas fa-exclamation-triangle text-rose-500 text-6xl mb-6"></i>
           <h2 className="text-2xl font-black text-black mb-4 uppercase">Ops! Algo deu errado</h2>
@@ -288,7 +288,7 @@ const App: React.FC<Props> = ({userId,companyId,companies,view,setView,onSelectC
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="app-theme min-h-screen bg-slate-50 flex flex-col">
       <Navbar 
         activeView={view} 
         setView={setView} 

@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { useTheme } from '../lib/theme';
 
 interface NavbarProps {
   children?: React.ReactNode;
@@ -11,6 +12,8 @@ interface NavbarProps {
 }
 
 const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName, onOpenNotes, children }) => {
+  const { theme, toggle } = useTheme();
+  const themeLabel = theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro';
   return (
     <nav className="app-header bg-white border-b-2 border-slate-200 sticky top-0 z-20 shadow-sm">
       <div className="container mx-auto px-4">
@@ -55,6 +58,13 @@ const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName
           </div>
 
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+            <button
+              onClick={toggle}
+              aria-label={themeLabel} className="icon-button text-black hover:text-blue-600 transition-all hover:scale-110"
+              title={themeLabel}
+            >
+              <i aria-hidden="true" className={`fas ${theme === 'dark' ? 'fa-sun' : 'fa-moon'} text-xl`}></i>
+            </button>
             <button 
               onClick={onOpenNotes}
               aria-label="Anotações" className="icon-button text-black hover:text-blue-600 transition-all hover:scale-110"
