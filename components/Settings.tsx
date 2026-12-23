@@ -1,8 +1,10 @@
 import ChangePassword from './ChangePassword';
+import { parseAmount } from '../lib/parseAmount';
 
 import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { User, TransactionType, Transaction, Account } from '../types';
+import { toDateInput } from '../lib/dates';
 
 interface SettingsProps {
   user: User;
@@ -131,7 +133,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `lancamentos_${user.cnpj || user.companyId || 'mei'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+      link.download = `lancamentos_${user.cnpj || user.companyId || 'mei'}_${toDateInput(new Date())}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -178,7 +180,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `lancamentos_${user.cnpj || user.companyId || 'mei'}_${new Date().toISOString().split('T')[0]}.xlsx`;
+    link.download = `lancamentos_${user.cnpj || user.companyId || 'mei'}_${toDateInput(new Date())}.xlsx`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -263,13 +265,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
           const description = String(descriptionRaw).trim();
 
           // Normalizar valor
-          let amount: number;
-          if (typeof amountRaw === 'number') {
-            amount = amountRaw;
-          } else {
-            let amountStr = String(amountRaw).replace(/[^\d.,-]/g, '').replace(',', '.');
-            amount = parseFloat(amountStr);
-          }
+          const amount = parseAmount(amountRaw);
 
           if (isNaN(amount)) continue;
 
@@ -442,7 +438,7 @@ const Settings: React.FC<SettingsProps> = ({ user, onUpdate, categories, setCate
             </div>
             <button 
               onClick={addCategory}
-              className="md:mt-5 bg-black text-white px-8 py-3 rounded-xl font-black uppercase text-xs hover:bg-slate-800 transition-all shadow-md"
+              className="md:mt-5 bg-black text-white min-h-11 px-8 py-3 rounded-xl font-black uppercase text-xs hover:bg-slate-800 transition-all shadow-md"
             >
               Adicionar
             </button>

@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gerenciamento-mei",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // Rota sobre o registro DNS que já existe (o do túnel antigo): não apague esse registro, a rota depende dele.
+  "routes": [{ "pattern": "gerenciamentomei.com.br/*", "zone_name": "gerenciamentomei.com.br" }],
+  "preview_urls": false,
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/", "/api/*"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gerenciamento-mei-db",
+      "database_id": "3c07c14b-e127-4562-998c-d99765840c65",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Primeiro filtro de tentativas de login. A contagem exata fica na tabela attempts.
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "7301", "simple": { "limit": 20, "period": 60 } }
+  ],
+  // SIGNUP_CODE (secret): código exigido para criar conta. Sem ele, o cadastro fica fechado.
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

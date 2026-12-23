@@ -12,12 +12,12 @@ interface NavbarProps {
 
 const Navbar: React.FC<NavbarProps> = ({ activeView, setView, onLogout, userName, onOpenNotes, children }) => {
   return (
-    <nav className="bg-white border-b-2 border-slate-200 sticky top-0 z-20 shadow-sm">
+    <nav className="app-header bg-white border-b-2 border-slate-200 sticky top-0 z-20 shadow-sm">
       <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center h-20">
+        <div className="flex justify-between items-center h-14 xl:h-20">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="bg-blue-600 text-white p-2.5 rounded-xl shadow-lg shadow-blue-500/20">
-              <i aria-hidden="true" className="fas fa-briefcase text-2xl"></i>
+            <div className="bg-blue-600 text-white w-10 h-10 xl:w-12 xl:h-12 shrink-0 flex items-center justify-center rounded-xl">
+              <i aria-hidden="true" className="fas fa-briefcase text-xl xl:text-2xl"></i>
             </div>
             <span className="text-lg sm:text-xl font-black text-black tracking-tighter"><span className="hidden sm:inline">Gerenciamento </span><span className="text-blue-600">Mei</span></span>
             <div id="navbar-extra-action" className="flex items-center"></div>

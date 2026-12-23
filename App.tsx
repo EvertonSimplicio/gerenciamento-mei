@@ -107,7 +107,7 @@ const App: React.FC<Props> = ({userId,companyId,companies,view,setView,onSelectC
   const addTransaction = async (newTx: Omit<Transaction, 'id'>) => {
     try {
       if (!user) return;
-      const id = Math.random().toString(36).substr(2, 9);
+      const id = crypto.randomUUID();
       const tx = { ...newTx, id, userId: user.id } as Transaction;
       
       await localService.saveTransaction(tx);
@@ -296,10 +296,10 @@ const App: React.FC<Props> = ({userId,companyId,companies,view,setView,onSelectC
         userName={user.meiName}
         onOpenNotes={() => setIsNotesModalOpen(true)}
       >
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 items-center pb-3 no-print">
-          <label htmlFor="active-company" className="text-xs font-bold text-slate-600">Empresa selecionada</label>
-          <button className="px-2 py-3 text-blue-700 font-bold text-sm" onClick={()=>setView('settings')}>Minhas empresas</button>
-            <select id="active-company" aria-label="Empresa selecionada" value={companyId} onChange={e=>onSelectCompany(e.target.value)} className="col-span-2 block w-full min-w-0 border border-slate-300 rounded-xl p-3 text-sm text-slate-900 bg-slate-50">
+        <div className="flex gap-2 items-center pb-2 xl:pb-3 no-print">
+          <label htmlFor="active-company" className="hidden sm:block shrink-0 text-xs font-bold text-slate-600">Empresa selecionada</label>
+          <button className="order-last shrink-0 min-h-11 px-2 text-blue-700 font-bold text-sm" onClick={()=>setView('settings')} aria-label="Minhas empresas"><span className="sm:hidden">Empresas</span><span className="hidden sm:inline">Minhas empresas</span></button>
+            <select id="active-company" aria-label="Empresa selecionada" value={companyId} onChange={e=>onSelectCompany(e.target.value)} className="block flex-1 w-full min-w-0 h-11 border border-slate-300 rounded-xl px-3 text-sm text-slate-900 bg-slate-50">
               {companies.map(c=><option key={c.id} value={c.id}>{companyLabel(c)}</option>)}
             </select>
         </div>
@@ -378,23 +378,23 @@ const App: React.FC<Props> = ({userId,companyId,companies,view,setView,onSelectC
       <div aria-label="Navegação principal" className="mobile-nav no-print xl:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 px-1 z-30 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
         <button onClick={() => setView('dashboard')} className={`flex flex-col items-center flex-1 py-1 ${view === 'dashboard' ? 'text-blue-600' : 'text-slate-500'}`}>
           <i aria-hidden="true" className="fas fa-home text-xl"></i>
-          <span className="text-[9px] mt-0.5 font-bold">Início</span>
+          <span className="text-[11px] mt-0.5 font-bold">Início</span>
         </button>
         <button onClick={() => setView('transactions')} className={`flex flex-col items-center flex-1 py-1 ${view === 'transactions' ? 'text-blue-600' : 'text-slate-500'}`}>
           <i aria-hidden="true" className="fas fa-exchange-alt text-xl"></i>
-          <span className="text-[9px] mt-0.5 font-bold">Extrato</span>
+          <span className="text-[11px] mt-0.5 font-bold">Extrato</span>
         </button>
         <button onClick={() => setView('reports')} className={`flex flex-col items-center flex-1 py-1 ${view === 'reports' ? 'text-blue-600' : 'text-slate-500'}`}>
           <i aria-hidden="true" className="fas fa-file-invoice-dollar text-xl"></i>
-          <span className="text-[9px] mt-0.5 font-bold">Relatórios</span>
+          <span className="text-[11px] mt-0.5 font-bold">Relatórios</span>
         </button>
         <button onClick={() => setView('accounts')} className={`flex flex-col items-center flex-1 py-1 ${view === 'accounts' ? 'text-blue-600' : 'text-slate-500'}`}>
           <i aria-hidden="true" className="fas fa-wallet text-xl"></i>
-          <span className="text-[9px] mt-0.5 font-bold">Contas</span>
+          <span className="text-[11px] mt-0.5 font-bold">Contas</span>
         </button>
         <button onClick={() => setView('settings')} className={`flex flex-col items-center flex-1 py-1 ${view === 'settings' ? 'text-blue-600' : 'text-slate-500'}`}>
           <i aria-hidden="true" className="fas fa-cog text-xl"></i>
-          <span className="text-[9px] mt-0.5 font-bold">Ajustes</span>
+          <span className="text-[11px] mt-0.5 font-bold">Ajustes</span>
         </button>
       </div>
     </div>

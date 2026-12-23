@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import { Transaction, TransactionType, Account } from '../types';
+import { parseLocalDate, toDateInput } from '../lib/dates';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -16,9 +17,9 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
   const [endDate, setEndDate] = useState('');
 
   const normalizeDate = (date: string) => {
-    const parsed = new Date(date);
+    const parsed = parseLocalDate(date);
     if (Number.isNaN(parsed.getTime())) return '';
-    return parsed.toISOString().split('T')[0];
+    return toDateInput(parsed);
   };
 
   const filtered = transactions.filter(t => {
@@ -46,19 +47,19 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
           <div className="flex items-center space-x-2 overflow-x-auto pb-2 lg:pb-0 no-scrollbar">
             <button 
               onClick={() => setFilter('ALL')}
-              className={`whitespace-nowrap px-4 py-2 text-xs font-black rounded-lg transition-colors ${filter === 'ALL' ? 'bg-blue-600 text-white' : 'bg-slate-200 text-black hover:bg-slate-300'}`}
+              className={`whitespace-nowrap min-h-11 px-4 py-2 text-xs font-black rounded-lg transition-colors ${filter === 'ALL' ? 'bg-blue-600 text-white' : 'bg-slate-200 text-black hover:bg-slate-300'}`}
             >
               Todos
             </button>
             <button 
               onClick={() => setFilter(TransactionType.INCOME)}
-              className={`whitespace-nowrap px-4 py-2 text-xs font-black rounded-lg transition-colors ${filter === TransactionType.INCOME ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-black hover:bg-slate-300'}`}
+              className={`whitespace-nowrap min-h-11 px-4 py-2 text-xs font-black rounded-lg transition-colors ${filter === TransactionType.INCOME ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-black hover:bg-slate-300'}`}
             >
               Entradas
             </button>
             <button 
               onClick={() => setFilter(TransactionType.EXPENSE)}
-              className={`whitespace-nowrap px-4 py-2 text-xs font-black rounded-lg transition-colors ${filter === TransactionType.EXPENSE ? 'bg-rose-600 text-white' : 'bg-slate-200 text-black hover:bg-slate-300'}`}
+              className={`whitespace-nowrap min-h-11 px-4 py-2 text-xs font-black rounded-lg transition-colors ${filter === TransactionType.EXPENSE ? 'bg-rose-600 text-white' : 'bg-slate-200 text-black hover:bg-slate-300'}`}
             >
               Saídas
             </button>
@@ -67,19 +68,19 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
 
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 space-y-1">
-            <label className="text-[10px] font-black text-slate-500 uppercase ml-1">De</label>
+            <label className="text-xs font-black text-slate-600 uppercase ml-1">De</label>
             <input 
               type="date"
-              className="w-full px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-black font-bold text-sm"
+              className="w-full min-h-11 px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-black font-bold text-sm"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
           </div>
           <div className="flex-1 space-y-1">
-            <label className="text-[10px] font-black text-slate-500 uppercase ml-1">Até</label>
+            <label className="text-xs font-black text-slate-600 uppercase ml-1">Até</label>
             <input 
               type="date"
-              className="w-full px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-black font-bold text-sm"
+              className="w-full min-h-11 px-4 py-2 bg-slate-50 border-2 border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-black font-bold text-sm"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
             />
@@ -88,7 +89,7 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
             <div className="flex items-end">
               <button 
                 onClick={() => { setStartDate(''); setEndDate(''); }}
-                className="px-4 py-2 bg-slate-200 text-black text-[10px] font-black rounded-xl hover:bg-slate-300 transition-colors uppercase h-[42px]"
+                className="px-4 py-2 bg-slate-200 text-black text-xs font-black rounded-xl hover:bg-slate-300 transition-colors uppercase h-11"
               >
                 Limpar Datas
               </button>
@@ -134,14 +135,14 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
               filtered.map((tx) => (
                 <tr key={tx.id} className="hover:bg-slate-50 transition-colors group">
                   <td className="px-4 py-4 whitespace-nowrap text-xs text-black font-black">
-                    {normalizeDate(tx.date) ? new Date(tx.date).toLocaleDateString('pt-BR') : 'Data inválida'}
+                    {normalizeDate(tx.date) ? parseLocalDate(tx.date).toLocaleDateString('pt-BR') : 'Data inválida'}
                   </td>
                   <td className="px-4 py-4 text-xs font-black text-black leading-tight">
                     <div className="max-w-[150px] md:max-w-none break-words">
                       <div className="flex items-center gap-2">
                         {tx.description}
                         {tx.hasInvoice && (
-                          <span className="bg-blue-100 text-blue-700 text-[8px] px-1.5 py-0.5 rounded border border-blue-200" title="Nota Fiscal Emitida">NF</span>
+                          <span className="bg-blue-100 text-blue-700 shrink-0 text-[11px] px-1.5 py-0.5 rounded border border-blue-200" title="Nota Fiscal Emitida">NF</span>
                         )}
                       </div>
                     </div>
@@ -161,14 +162,14 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
                     <div className="flex justify-end gap-1">
                       <button 
                         aria-label={`Editar ${tx.description}`} onClick={() => onEdit(tx)}
-                        className="text-black hover:text-blue-700 transition-colors p-2 hover:bg-blue-50 rounded-lg"
+                        className="text-black hover:text-blue-700 transition-colors icon-button hover:bg-blue-50 rounded-lg"
                         title="Editar"
                       >
                         <i aria-hidden="true" className="fas fa-edit text-sm"></i>
                       </button>
                       <button 
                         aria-label={`Excluir ${tx.description}`} onClick={() => onDelete(tx.id)}
-                        className="text-black hover:text-rose-700 transition-colors p-2 hover:bg-rose-50 rounded-lg"
+                        className="text-black hover:text-rose-700 transition-colors icon-button hover:bg-rose-50 rounded-lg"
                         title="Excluir"
                       >
                         <i aria-hidden="true" className="fas fa-trash-alt text-sm"></i>
@@ -193,11 +194,11 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
               <div key={tx.id} className="p-4 active:bg-slate-50 transition-colors">
                 <div className="flex flex-wrap gap-2 justify-between items-start mb-2">
                   <div className="flex flex-col min-w-0 max-w-full">
-                    <span className="text-[10px] font-black text-slate-400 uppercase">{normalizeDate(tx.date) ? new Date(tx.date).toLocaleDateString('pt-BR') : 'Data inválida'}</span>
+                    <span className="text-xs font-bold text-slate-600">{normalizeDate(tx.date) ? parseLocalDate(tx.date).toLocaleDateString('pt-BR') : 'Data inválida'}</span>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-sm font-black text-black break-all">{tx.description}</span>
+                      <span className="text-sm font-black text-black break-words min-w-0">{tx.description}</span>
                       {tx.hasInvoice && (
-                        <span className="bg-blue-100 text-blue-700 text-[8px] px-1 py-0.5 rounded border border-blue-200">NF</span>
+                        <span className="bg-blue-100 text-blue-700 shrink-0 text-[11px] px-1 py-0.5 rounded border border-blue-200">NF</span>
                       )}
                     </div>
                   </div>
@@ -208,10 +209,10 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions, account
                 
                 <div className="flex flex-wrap gap-3 justify-between items-center mt-3">
                   <div className="flex flex-wrap gap-2 min-w-0 max-w-full">
-                    <span className="break-all px-2 py-0.5 text-xs font-black rounded bg-slate-100 text-slate-600 border border-slate-200 uppercase tracking-tighter">
+                    <span className="break-words min-w-0 px-2 py-0.5 text-xs font-black rounded bg-slate-100 text-slate-600 border border-slate-200 uppercase tracking-tighter">
                       {tx.category}
                     </span>
-                    <span className="break-all px-2 py-0.5 text-xs font-black rounded bg-blue-50 text-blue-600 border border-blue-100 uppercase tracking-tighter">
+                    <span className="break-words min-w-0 px-2 py-0.5 text-xs font-black rounded bg-blue-50 text-blue-600 border border-blue-100 uppercase tracking-tighter">
                       {getAccountName(tx.accountId)}
                     </span>
                   </div>

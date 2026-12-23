@@ -2,6 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Transaction, Account, TransactionType, User } from '../types';
+import { parseLocalDate } from '../lib/dates';
 
 interface DashboardProps {
   transactions: Transaction[];
@@ -19,13 +20,13 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
   const availableYears = useMemo(() => {
     const years = new Set<number>();
     years.add(new Date().getFullYear());
-    transactions.forEach(t => years.add(new Date(t.date).getFullYear()));
+    transactions.forEach(t => years.add(parseLocalDate(t.date).getFullYear()));
     return Array.from(years).sort((a, b) => a - b);
   }, [transactions]);
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter(t => {
-      const d = new Date(t.date);
+      const d = parseLocalDate(t.date);
       if (filterType === 'month') {
         return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
       }
@@ -61,11 +62,11 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
         const m = d.getMonth();
         const y = d.getFullYear();
         const inc = transactions.filter(t => {
-          const td = new Date(t.date);
+          const td = parseLocalDate(t.date);
           return td.getMonth() === m && td.getFullYear() === y && t.type === TransactionType.INCOME;
         }).reduce((s, t) => s + t.amount, 0);
         const exp = transactions.filter(t => {
-          const td = new Date(t.date);
+          const td = parseLocalDate(t.date);
           return td.getMonth() === m && td.getFullYear() === y && t.type === TransactionType.EXPENSE;
         }).reduce((s, t) => s + t.amount, 0);
         data.push({ name: months[m], faturamento: inc, despesas: exp });
@@ -74,11 +75,11 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
     } else {
       return months.map((m, idx) => {
         const inc = transactions.filter(t => {
-          const td = new Date(t.date);
+          const td = parseLocalDate(t.date);
           return td.getMonth() === idx && td.getFullYear() === selectedYear && t.type === TransactionType.INCOME;
         }).reduce((s, t) => s + t.amount, 0);
         const exp = transactions.filter(t => {
-          const td = new Date(t.date);
+          const td = parseLocalDate(t.date);
           return td.getMonth() === idx && td.getFullYear() === selectedYear && t.type === TransactionType.EXPENSE;
         }).reduce((s, t) => s + t.amount, 0);
         return { name: m, faturamento: inc, despesas: exp };
@@ -88,7 +89,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
 
   const meiLimit = user?.meiLimit || 81000;
   const currentYearFaturamento = transactions
-    .filter(t => t.type === TransactionType.INCOME && new Date(t.date).getFullYear() === selectedYear)
+    .filter(t => t.type === TransactionType.INCOME && parseLocalDate(t.date).getFullYear() === selectedYear)
     .reduce((sum, t) => sum + t.amount, 0);
   const meiProgress = Math.min((currentYearFaturamento / meiLimit) * 100, 100);
 
@@ -105,19 +106,19 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
         <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-300">
           <button 
             onClick={() => setFilterType('month')}
-            className={`px-4 py-2 text-xs font-black rounded-xl transition-all ${filterType === 'month' ? 'bg-blue-600 text-white shadow-md' : 'text-black hover:bg-slate-100'}`}
+            className={`flex-1 md:flex-none min-h-11 px-4 py-2 text-xs font-black rounded-xl transition-all ${filterType === 'month' ? 'bg-blue-600 text-white shadow-md' : 'text-black hover:bg-slate-100'}`}
           >
             MENSAL
           </button>
           <button 
             onClick={() => setFilterType('year')}
-            className={`px-4 py-2 text-xs font-black rounded-xl transition-all ${filterType === 'year' ? 'bg-blue-600 text-white shadow-md' : 'text-black hover:bg-slate-100'}`}
+            className={`flex-1 md:flex-none min-h-11 px-4 py-2 text-xs font-black rounded-xl transition-all ${filterType === 'year' ? 'bg-blue-600 text-white shadow-md' : 'text-black hover:bg-slate-100'}`}
           >
             ANUAL
           </button>
           <button 
             onClick={() => setFilterType('all')}
-            className={`px-4 py-2 text-xs font-black rounded-xl transition-all ${filterType === 'all' ? 'bg-blue-600 text-white shadow-md' : 'text-black hover:bg-slate-100'}`}
+            className={`flex-1 md:flex-none min-h-11 px-4 py-2 text-xs font-black rounded-xl transition-all ${filterType === 'all' ? 'bg-blue-600 text-white shadow-md' : 'text-black hover:bg-slate-100'}`}
           >
             TUDO
           </button>
@@ -130,7 +131,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
             <select 
               value={selectedMonth} 
               onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-              className="bg-white border-2 border-slate-300 rounded-xl px-4 py-2 text-sm font-black text-black shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
+              className="bg-white border-2 border-slate-300 rounded-xl min-h-11 px-4 py-2 text-sm font-black text-black shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
             >
               {monthsList.map((m, i) => <option key={m} value={i}>{m}</option>)}
             </select>
@@ -138,7 +139,7 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
           <select 
             value={selectedYear} 
             onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-            className="bg-white border-2 border-slate-300 rounded-xl px-4 py-2 text-sm font-black text-black shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
+            className="bg-white border-2 border-slate-300 rounded-xl min-h-11 px-4 py-2 text-sm font-black text-black shadow-sm outline-none focus:ring-2 focus:ring-blue-500"
           >
             {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
@@ -148,41 +149,41 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white p-5 md:p-6 rounded-2xl shadow-sm border-2 border-slate-100">
           <div className="flex justify-between items-center mb-4">
-            <span className="text-black font-black text-[10px] md:text-sm uppercase tracking-wider">Entradas</span>
+            <span className="text-black font-black text-xs md:text-sm uppercase tracking-wider">Entradas</span>
             <div className="w-8 h-8 bg-emerald-100 text-emerald-800 rounded-lg flex items-center justify-center">
               <i aria-hidden="true" className="fas fa-arrow-up text-xs"></i>
             </div>
           </div>
-          <p className="text-2xl md:text-3xl font-black text-emerald-700 truncate">
+          <p className="text-2xl lg:text-3xl font-black text-emerald-700 break-words">
             {summary.income.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
           </p>
-          <p className="text-[10px] text-black mt-2 font-black">No período selecionado</p>
+          <p className="text-xs text-black mt-2 font-black">No período selecionado</p>
         </div>
 
         <div className="bg-white p-5 md:p-6 rounded-2xl shadow-sm border-2 border-slate-100">
           <div className="flex justify-between items-center mb-4">
-            <span className="text-black font-black text-[10px] md:text-sm uppercase tracking-wider">Saídas</span>
+            <span className="text-black font-black text-xs md:text-sm uppercase tracking-wider">Saídas</span>
             <div className="w-8 h-8 bg-rose-100 text-rose-800 rounded-lg flex items-center justify-center">
               <i aria-hidden="true" className="fas fa-arrow-down text-xs"></i>
             </div>
           </div>
-          <p className="text-2xl md:text-3xl font-black text-rose-700 truncate">
+          <p className="text-2xl lg:text-3xl font-black text-rose-700 break-words">
             {summary.expense.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
           </p>
-          <p className="text-[10px] text-black mt-2 font-black">No período selecionado</p>
+          <p className="text-xs text-black mt-2 font-black">No período selecionado</p>
         </div>
 
         <div className="bg-white p-5 md:p-6 rounded-2xl shadow-sm border-2 border-slate-100">
           <div className="flex justify-between items-center mb-4">
-            <span className="text-black font-black text-[10px] md:text-sm uppercase tracking-wider">Saldos</span>
+            <span className="text-black font-black text-xs md:text-sm uppercase tracking-wider">Saldos</span>
             <div className="w-8 h-8 bg-blue-100 text-blue-800 rounded-lg flex items-center justify-center">
               <i aria-hidden="true" className="fas fa-wallet text-xs"></i>
             </div>
           </div>
-          <p className="text-2xl md:text-3xl font-black text-black truncate">
+          <p className="text-2xl lg:text-3xl font-black text-black break-words">
             {totalBalance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
           </p>
-          <p className="text-[10px] text-black mt-2 font-black">Total hoje</p>
+          <p className="text-xs text-black mt-2 font-black">Total hoje</p>
         </div>
       </div>
 
@@ -241,9 +242,9 @@ const Dashboard: React.FC<DashboardProps> = ({ transactions, accounts, user }) =
              <div className="space-y-4">
                {accounts.map(acc => (
                  <div key={acc.id} className="flex flex-wrap gap-2 justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200">
-                   <div className="flex items-center space-x-3">
-                     <div className={`w-4 h-4 rounded-full ${acc.color} shadow-sm`}></div>
-                     <span className="text-sm font-black text-black break-all">{acc.name}</span>
+                   <div className="flex items-center space-x-3 min-w-0">
+                     <div className={`shrink-0 w-4 h-4 rounded-full ${acc.color} shadow-sm`}></div>
+                     <span className="text-sm font-black text-black break-words min-w-0">{acc.name}</span>
                    </div>
                    <span className="text-sm font-black text-black">{acc.balance.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
                  </div>

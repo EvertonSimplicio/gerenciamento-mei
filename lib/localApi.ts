@@ -3,22 +3,22 @@ export async function api(path: string, method = 'GET', body?: unknown, companyI
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (companyId) headers['X-Company-Id'] = companyId;
   const response = await fetch('/api' + path, { method, credentials: 'same-origin', headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Falha ao acessar o banco local.');
+  const data = await response.json().catch(() => ({ error: 'Serviço indisponível. Tente novamente em instantes.' }));
+  if (!response.ok) throw new Error(data.error || 'Falha ao acessar os dados.');
   return data;
 }
 const listeners = new Set<(event: string, session: any) => void>();
 const emit = (user: any) => listeners.forEach(listener => listener(user ? 'SIGNED_IN' : 'SIGNED_OUT', user ? { user } : null));
 export const localAuth = { auth: {
-  async getSession() { const data = await api('/auth/session'); return { data: { session: data.user ? { user: data.user } : null } }; },
+  async getSession() { const data = await api('/auth/session'); return { data: { session: data.user ? { user: data.user } : null, signup: data.signup as 'code' | 'closed' | undefined } }; },
   async getUser() { return { data: await api('/auth/session') }; },
   onAuthStateChange(callback: (event: string, session: any) => void) { listeners.add(callback); return { data: { subscription: { unsubscribe: () => listeners.delete(callback) } } }; },
   async signInWithPassword(input: {email: string; password: string}) {
     try { const data = await api('/auth/login', 'POST', input); emit(data.user); return { data: {session: data}, error: null }; }
     catch (error) { return { data: null, error }; }
   },
-  async signUp(input: {email: string; password: string; options: {data: {name: string}}}) {
-    try { const data = await api('/auth/register', 'POST', {email:input.email, password:input.password, name:input.options.data.name}); emit(data.user); return {data: {session:data}, error:null}; }
+  async signUp(input: {email: string; password: string; code?: string; options: {data: {name: string}}}) {
+    try { const data = await api('/auth/register', 'POST', {email:input.email, password:input.password, code:input.code, name:input.options.data.name}); emit(data.user); return {data: {session:data}, error:null}; }
     catch (error) { return {data:null, error}; }
   },
   async signOut() { await api('/auth/logout','POST',{}); emit(null); }

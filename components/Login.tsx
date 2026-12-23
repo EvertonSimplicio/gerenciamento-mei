@@ -13,6 +13,10 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   const [email, setEmail] = useState(() => localStorage.getItem('mei_saved_email') || '');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  // Na nuvem, criar conta exige um código; na instalação local, não.
+  const [signup, setSignup] = useState<'code' | 'closed' | undefined>();
+  useEffect(() => { localAuth.auth.getSession().then(({ data }) => setSignup(data.signup)).catch(() => {}); }, []);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(() => localStorage.getItem('mei_remember') === 'true');
 
@@ -26,6 +30,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         const { data, error: signUpError } = await localAuth.auth.signUp({
           email,
           password,
+          code,
           options: {
             data: { name },
           },
@@ -159,8 +164,8 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
       <div className="absolute top-[60%] left-[15%] w-2 h-2 bg-white/20 rounded-full animate-float"></div>
 
       <div className="w-full max-w-md z-10 animate-fade-in-up">
-        <div className="text-center mb-8">
-          <div className="relative inline-flex items-center justify-center w-28 h-28 rounded-3xl shadow-2xl mb-6 animate-pulse-glow" style={{ background: 'linear-gradient(135deg, #1e3a5f, #2563eb, #0ea5e9)' }}>
+        <div className="text-center mb-5 sm:mb-8">
+          <div className="relative inline-flex items-center justify-center w-28 h-28 rounded-3xl shadow-2xl mb-4 sm:mb-6 animate-pulse-glow" style={{ background: 'linear-gradient(135deg, #1e3a5f, #2563eb, #0ea5e9)' }}>
             <div className="absolute -top-1 -right-1 bg-emerald-600 p-2.5 rounded-xl shadow-lg animate-float">
               <i aria-hidden="true" className="fas fa-store text-white text-lg"></i>
             </div>
@@ -177,24 +182,24 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
         <div className="rounded-[2.5rem] p-1 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
           <div className="bg-slate-800/90 backdrop-blur-xl rounded-[2.25rem] p-5 sm:p-10 shadow-2xl border border-slate-700/50">
-            <div className="gradient-border-bg rounded-2xl p-[2px] mb-8">
-              <div className="bg-slate-800 rounded-2xl px-6 py-4">
-                <h2 className="text-2xl font-black text-center uppercase tracking-tight" style={{ background: 'linear-gradient(135deg, #60a5fa, #3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <div className="gradient-border-bg rounded-2xl p-[2px] mb-5 sm:mb-8">
+              <div className="bg-slate-800 rounded-2xl px-3 py-3 sm:px-6 sm:py-4">
+                <h2 className="text-xl min-[360px]:text-2xl font-black text-center uppercase tracking-tight" style={{ background: 'linear-gradient(135deg, #60a5fa, #3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                   {isSignUp ? 'Criar Conta' : 'Entrar no Painel'}
                 </h2>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
               {isSignUp && (
                 <div className="animate-fade-in-up">
-                  <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Nome</label>
+                  <label htmlFor="login-name" className="block text-[11px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Nome</label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
                       <i aria-hidden="true" className="fas fa-user text-sm"></i>
                     </span>
                     <input
-                      type="text"
+                      id="login-name" type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
@@ -205,14 +210,34 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                 </div>
               )}
 
+              {isSignUp && signup === 'code' && (
+                <div className="animate-fade-in-up">
+                  <label htmlFor="login-code" className="block text-[11px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Código de cadastro</label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
+                      <i aria-hidden="true" className="fas fa-key text-sm"></i>
+                    </span>
+                    <input
+                      id="login-code" type="text"
+                      autoComplete="off"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      required
+                      className="w-full pl-11 pr-4 py-3.5 rounded-xl border-2 border-slate-600 input-focus-color focus:outline-none font-bold text-sm bg-slate-700/50 text-white placeholder-slate-500 transition-all"
+                      placeholder="Código que você recebeu"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
-                <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Email</label>
+                <label htmlFor="login-email" className="block text-[11px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Email</label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
                     <i aria-hidden="true" className="fas fa-envelope text-sm"></i>
                   </span>
                   <input
-                    type="email"
+                    id="login-email" autoComplete="username" type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -223,13 +248,13 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               </div>
 
               <div>
-                <label className="block text-[10px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Senha</label>
+                <label htmlFor="login-password" className="block text-[11px] font-black uppercase text-slate-400 mb-2 tracking-[0.2em]">Senha</label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">
                     <i aria-hidden="true" className="fas fa-lock text-sm"></i>
                   </span>
                   <input
-                    type={showPassword ? 'text' : 'password'}
+                    id="login-password" autoComplete={isSignUp ? 'new-password' : 'current-password'} type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -264,7 +289,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
 
               {error && (
                 <div className="bg-red-950/50 border border-red-800/50 rounded-xl p-3 text-center">
-                  <p className="text-red-400 text-[11px] font-black uppercase">
+                  <p role="alert" className="text-red-400 text-[11px] font-black uppercase">
                     <i aria-hidden="true" className="fas fa-exclamation-circle mr-1"></i>
                     {error}
                   </p>
@@ -284,24 +309,24 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                 ) : isSignUp ? 'CRIAR CONTA' : 'ENTRAR'}
               </button>
             </form>
-            <button type="button" disabled={loading} onClick={() => { setIsSignUp(!isSignUp); setError(null); }} className="block w-full mt-5 text-blue-300 font-bold text-sm">
-              {isSignUp ? 'Já tenho conta — entrar' : 'Primeiro acesso? Criar conta local'}
-            </button>
+            {signup !== 'closed' && <button type="button" disabled={loading} onClick={() => { setIsSignUp(!isSignUp); setError(null); }} className="block w-full min-h-11 mt-2 text-blue-300 font-bold text-sm">
+              {isSignUp ? 'Já tenho conta — entrar' : 'Primeiro acesso? Criar conta'}
+            </button>}
 
-            <div className="mt-6 flex justify-center">
+            <div className="mt-2 flex justify-center">
               <div className="h-1 w-16 rounded-full" style={{ background: 'linear-gradient(90deg, #1e40af, #3b82f6, #0ea5e9)' }}></div>
             </div>
 
           </div>
         </div>
 
-        <p className="text-center text-slate-500 text-xs mt-8 font-bold">
-          &copy; 2025 Gerenciamento Mei Digital.
-          <br />
-          <span className="uppercase text-[10px] tracking-[0.2em] font-black" style={{ background: 'linear-gradient(135deg, #38bdf8, #0ea5e9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+        <footer className="login-footer text-center text-slate-400 text-xs mt-3 sm:mt-8 font-bold">
+          <p>&copy; 2025 Gerenciamento Mei Digital.</p>
+          <p className="uppercase text-[11px] tracking-[0.2em] font-black" style={{ background: 'linear-gradient(135deg, #38bdf8, #0ea5e9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             Organização & Crescimento
-          </span>
-        </p>
+          </p>
+          <p className="mt-1 text-slate-300">Versão {__APP_VERSION__} · {__BUILD_DATE__}</p>
+        </footer>
       </div>
     </div>
   );

@@ -65,8 +65,8 @@ const AccountManager: React.FC<AccountManagerProps> = ({ accounts, onUpdateAccou
                 </div>
                 <button 
                   onClick={() => openEdit(acc)}
-                  className="text-black hover:text-blue-600 transition-all p-2 hover:bg-slate-100 rounded-full"
-                  title="Editar conta"
+                  className="text-black hover:text-blue-600 transition-all icon-button hover:bg-slate-100 rounded-full"
+                  aria-label={`Editar conta ${acc.name}`} title="Editar conta"
                 >
                   <i aria-hidden="true" className="fas fa-ellipsis-v text-xl"></i>
                 </button>

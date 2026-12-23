@@ -14,7 +14,7 @@ const {tmpdir}=require('node:os');const {join,resolve}=require('node:path');cons
   const page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base); await page.getByPlaceholder('seu@email.com').waitFor();
   async function fits(label){const r=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.right>innerWidth+2||r.left< -2)&&getComputedStyle(el).position!=='absolute'&&getComputedStyle(el).position!=='fixed'}).slice(0,5).map(el=>({tag:el.tagName,cls:el.className,text:el.textContent.slice(0,40)}))}));assert.ok(r.scroll<=r.width+2,label+' overflow '+JSON.stringify(r));}
-  await fits('login 320');
+  await fits('login 320');assert.match(await page.locator('.login-footer').innerText(),/Versão \d+\.\d+\.\d+/);
   const result=await context.request.post(base+'/api/auth/register',{data:{email:'mobile@example.invalid',password:'Mobile-test-123!',name:'Empresa de teste'}});assert.equal(result.status(),200);
   let r=await context.request.put(base+'/api/accounts',{data:{id:'a',name:'Conta com nome bastante longo para testar a quebra no celular',balance:1000,color:'bg-blue-600',type:'CHECKING'}});assert.equal(r.status(),200);
   r=await context.request.put(base+'/api/transactions',{data:{id:'t',accountId:'a',date:'2026-11-04',description:'Venda de mercadorias com descrição longa no celular',category:'Vendas',amount:123.45,type:'INCOME',hasInvoice:true}});assert.equal(r.status(),200);

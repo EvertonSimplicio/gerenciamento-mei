@@ -19,7 +19,7 @@ export default function ChangePassword() {
   }
   return <section className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
     <h3 className="font-bold text-lg mb-2">Alterar senha</h3>
-    <p className="text-sm text-slate-500 mb-4">Sua conta fica salva neste computador.</p>
+    <p className="text-sm text-slate-500 mb-4">Ao trocar a senha, os outros aparelhos conectados saem da conta.</p>
     <form onSubmit={save} className="space-y-3">
       <label className="block text-sm font-semibold">Senha atual<input className="block w-full border rounded-xl p-3 mt-1" type="password" autoComplete="current-password" required maxLength={256} value={currentPassword} onChange={e=>setCurrent(e.target.value)}/></label>
       <label className="block text-sm font-semibold">Nova senha<input className="block w-full border rounded-xl p-3 mt-1" type="password" autoComplete="new-password" required minLength={8} maxLength={256} value={password} onChange={e=>setPassword(e.target.value)}/></label>

@@ -125,7 +125,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories, user: s
   const periodLabel = selectedMonth === -1 ? 'Ano completo' : monthsList[selectedMonth];
 
   return (
-    <div className="max-w-4xl mx-auto py-4">
+    <div className="max-w-4xl mx-auto md:py-4">
       <style>
         {`
           /* Força cor preta na tela */
@@ -160,7 +160,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories, user: s
         `}
       </style>
       
-      <header className="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 bg-white p-6 rounded-2xl border-2 border-slate-200 shadow-sm">
+      <header className="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 md:mb-8 bg-white p-4 md:p-6 rounded-2xl border-2 border-slate-200 shadow-sm">
         <div>
           <h1 className="text-2xl font-black text-black uppercase tracking-tight">{selectedMonth === -1 ? 'Relatório Anual' : 'Relatório Mensal'}</h1>
           <p className="text-slate-500 font-bold text-sm">Confira as receitas da empresa selecionada e imprima o relatório.</p>
@@ -170,7 +170,7 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories, user: s
           <select 
             aria-label="Mês do relatório" value={selectedMonth} 
             onChange={(e) => setSelectedMonth(parseInt(e.target.value))}
-            className="bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2 text-sm font-black text-black outline-none focus:border-blue-500"
+            className="bg-slate-50 border-2 border-slate-200 rounded-xl min-h-11 px-4 py-2 text-sm font-black text-black outline-none focus:border-blue-500"
           >
             <option value={-1}>Ano completo</option>
             {monthsList.map((m, i) => <option key={m} value={i}>{m}</option>)}
@@ -183,13 +183,13 @@ const MeiReport: React.FC<MeiReportProps> = ({ transactions, categories, user: s
                 setSelectedYear(year);
               }
             }}
-            className="bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-2 text-sm font-black text-black outline-none focus:border-blue-500"
+            className="bg-slate-50 border-2 border-slate-200 rounded-xl min-h-11 px-4 py-2 text-sm font-black text-black outline-none focus:border-blue-500"
           >
             {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
           <button 
             onClick={handlePrint}
-            className="bg-blue-600 text-white px-6 py-2 rounded-xl hover:bg-blue-700 transition-all font-black flex items-center gap-2 shadow-lg shadow-blue-500/20"
+            className="bg-blue-600 text-white min-h-11 px-6 py-2 rounded-xl hover:bg-blue-700 transition-all font-black flex items-center gap-2 shadow-lg shadow-blue-500/20"
           >
             <i aria-hidden="true" className="fas fa-print"></i>
             <span>IMPRIMIR</span>

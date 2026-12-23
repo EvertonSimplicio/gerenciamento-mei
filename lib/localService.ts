@@ -9,9 +9,13 @@ async function write(path: string, method: string, body?: unknown) { const value
 function subscribe<T>(path: string, callback: (data:T[]) => void) {
   let disposed = false; let revision = 0;
   const refresh = async () => { const current = ++revision; try { const data = await api(path); if (!disposed && current === revision) callback(data); } catch (error) { console.error('Falha ao atualizar dados locais',error); } };
-  const onChange = () => { void refresh(); };
-  changes.addEventListener('change',onChange); const timer = window.setInterval(onChange,5000); onChange();
-  return () => { disposed=true; changes.removeEventListener('change',onChange); window.clearInterval(timer); };
+  // Junta gravações seguidas (importação) numa só leitura e só consulta com a tela visível.
+  let pending = 0;
+  const onChange = () => { window.clearTimeout(pending); pending = window.setTimeout(refresh,250); };
+  const whenVisible = () => { if (!document.hidden) void refresh(); };
+  changes.addEventListener('change',onChange); document.addEventListener('visibilitychange',whenVisible);
+  const timer = window.setInterval(whenVisible,60_000); void refresh();
+  return () => { disposed=true; changes.removeEventListener('change',onChange); document.removeEventListener('visibilitychange',whenVisible); window.clearTimeout(pending); window.clearInterval(timer); };
 }
 return {
   getUser: async (_userId:string):Promise<User> => api('/profile'),

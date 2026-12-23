@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useModalLayout } from '../lib/useModalLayout';
 import { TransactionType, Account, Transaction } from '../types';
+import { toDateInput } from '../lib/dates';
 
 interface AddTransactionModalProps {
   onClose: () => void;
@@ -17,7 +18,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
   const [description, setDescription] = useState(initialData?.description || '');
   const [category, setCategory] = useState(initialData?.category || (initialData?.type === TransactionType.EXPENSE ? categories.EXPENSE[0] : categories.INCOME[0]));
   const [accountId, setAccountId] = useState(initialData?.accountId || accounts[0]?.id || '');
-  const [date, setDate] = useState(initialData?.date || new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(initialData?.date || toDateInput(new Date()));
   const [hasInvoice, setHasInvoice] = useState(initialData?.hasInvoice || false);
 
   const modalRef = useModalLayout(onClose);
@@ -162,7 +163,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ onClose, onSu
               </label>
               <div className="flex flex-col">
                 <span className="text-xs font-black text-black uppercase">Emiti Nota Fiscal</span>
-                <span className="text-[10px] text-slate-500 font-bold">Marque se esta venda teve NF emitida</span>
+                <span className="text-xs text-slate-600 font-bold">Marque se esta venda teve NF emitida</span>
               </div>
             </div>
           )}

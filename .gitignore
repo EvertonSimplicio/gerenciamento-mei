@@ -48,3 +48,8 @@ mobile-validation/
 # Dados em uso, logs e controle de backup
 .data/
 __pycache__/
+
+# Cloudflare (local e segredos)
+.wrangler/
+.dev.vars*
+CODIGO-DE-CADASTRO.txt
